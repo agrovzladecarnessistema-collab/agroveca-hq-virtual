@@ -1,72 +1,1211 @@
-// ... (resto del código anterior)
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGROVECA HQ Virtual — Centro de Mando IA</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(14, 165, 233, 0.16), transparent 36%),
+        radial-gradient(circle at 80% 18%, rgba(245, 158, 11, 0.14), transparent 34%),
+        radial-gradient(circle at 50% 90%, rgba(99, 102, 241, 0.14), transparent 40%),
+        #020617;
+      color: #e2e8f0;
+    }
+    .hud-grid {
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .hud-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 12px 36px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .room-card {
+      position: relative;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.9), rgba(2, 6, 23, 0.85));
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+    .room-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.75);
+      box-shadow: 0 0 24px rgba(14, 165, 233, 0.22);
+    }
+    .room-card.active {
+      border-color: rgba(56, 189, 248, 0.95);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28), 0 0 32px rgba(14, 165, 233, 0.3);
+    }
+    .room-card.core {
+      background: radial-gradient(circle at top, rgba(14, 165, 233, 0.2), rgba(15, 23, 42, 0.94));
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.75; }
+      70% { transform: scale(1.28); opacity: 0; }
+      100% { transform: scale(1.28); opacity: 0; }
+    }
+    .arc-ring::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid currentColor;
+      opacity: 0.45;
+      animation: pulseRing 2.6s ease-out infinite;
+    }
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .avatar-bob {
+      animation: floatSoft 3.4s ease-in-out infinite;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0); }
+    }
+    .mic-listening {
+      background: #e11d48 !important;
+      color: #ffffff !important;
+      border-color: #fb7185 !important;
+      animation: micPulse 1.4s ease-in-out infinite;
+    }
+  </style>
+  <link rel="icon" type="image/jpeg" href="LOGO_OFICIAL_AGROVECA_OSCURO.jpg">
+  <link rel="apple-touch-icon" href="LOGO_OFICIAL_AGROVECA_OSCURO.jpg">
+</head>
+<body class="min-h-screen flex flex-col">
 
-async function fetchOpenRouterReply(ag, userText) {
-  const apiKey = (localStorage.getItem('OPENROUTER_API_KEY') || '').trim();
-  if (!apiKey) return null;
+  <!-- TOP HUD HEADER -->
+  <header class="sticky top-0 z-30 border-b border-sky-500/20 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="relative w-10 h-10 rounded-full bg-sky-500/15 border border-sky-400/60 flex items-center justify-center text-sky-300 arc-ring shrink-0">
+          <img src="LOGO_OFICIAL_AGROVECA_OSCURO.jpg" alt="Logo Agroveca" class="w-10 h-10 rounded-full object-cover border border-red-900/70 shrink-0" />
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">AGROVECA HQ VIRTUAL</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30 uppercase tracking-wider">Fase 1 • Solo Lectura</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Ecosistema externo que audita el ERP desde afuera • Corte 18/12/2026</p>
+        </div>
+      </div>
 
-  const history = (state.chats[ag.id] || []).slice(-8).map(m => ({
-    role: m.from === 'user' ? 'user' : 'assistant',
-    content: m.text
-  }));
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button id="btnAudioToggle" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 flex items-center gap-1.5 transition" title="Sonido táctil HUD">
+          <i id="audioIcon" data-lucide="volume-2" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span class="hidden sm:inline">Sonido</span>
+        </button>
+        <button id="btnNewDept" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold flex items-center gap-1.5 transition shadow-sm">
+          <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+          <span>Nuevo Depto.</span>
+        </button>
+        <button id="btnOpenWhatsappModal" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Puente WhatsApp</span>
+          <span class="sm:hidden">WA</span>
+        </button>
+      </div>
+    </div>
+  </header>
 
-  const contextResumen = [
-    `Alertas activas: ${state.alerts.map(a => `${a.id} (${a.level}): ${a.desc} [vence ${a.due}]`).join(' | ')}`,
-    `Tareas pendientes: ${state.tasks.filter(t => t.status === 'Pendiente').length} de ${state.tasks.length}.`,
-    `Aprobaciones pendientes: ${state.approvals.filter(a => a.status === 'Pendiente').length}.`
-  ].join('\n');
+  <!-- STATUS BAR -->
+  <div class="border-b border-slate-800/80 bg-slate-900/50">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div class="flex flex-wrap items-center gap-3 text-slate-300">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> ERP aislado en solo lectura</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span> <strong id="statDepts">5</strong> salas activas</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> <strong id="statAlerts">5</strong> alertas operativas</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-400"></span> <strong id="statPending">12</strong> tareas pendientes</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-violet-400"></span> <strong id="statApprovals">2</strong> aprobaciones</span>
+      </div>
+      <div class="flex items-center gap-2 text-slate-400">
+        <span>Modo:</span>
+        <span class="text-sky-300 font-semibold">Vista HQ 2D</span>
+        <span class="hidden md:inline text-slate-600">|</span>
+        <span class="hidden md:inline">Hoy: <strong class="text-slate-200">24/12/2026</strong></span>
+      </div>
+    </div>
+  </div>
 
-  const systemPrompt = ag.code === 'AG-00' 
-    ? `Actúa como Santi (AG-00), un niño de 11 años muy listo, alegre y cariñoso que ayuda a su papá en la oficina virtual de AGROVECA. Responde en español venezolano natural, tutéame o di "papá" de vez en cuando. Sé breve y claro porque las respuestas se leen en voz alta. Nunca inventes cifras ni RIFs.\n\nContexto operativo actual (solo lectura):\n${contextResumen}`
-    : `${ag.prompt}\n\nResponde siempre en español como ${ag.name} (${ag.code}), el asistente ejecutivo de AGROVECA HQ Virtual. Sé claro, conciso y accionable.\n\nContexto operativo actual (solo lectura):\n${contextResumen}`;
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 xl:grid-cols-12 gap-5">
 
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`,
-      'HTTP-Referer': window.location.origin || 'https://extension-https-app.netlify.app',
-      'X-Title': 'AGROVECA HQ Virtual'
-    },
-    body: JSON.stringify({
-      model: 'openrouter/free',
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...history,
-        { role: 'user', content: userText }
-      ]
-    })
-  });
+    <!-- LEFT: 2D VIRTUAL OFFICE FLOORPLAN -->
+    <section class="xl:col-span-7 flex flex-col gap-4">
+      <!-- Floorplan header + D-pad movement -->
+      <div class="hud-panel rounded-2xl p-4 sm:p-5 hud-grid relative overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-widest text-sky-400">Planta Virtual • Nivel 01</div>
+            <h2 class="text-base font-bold text-white">Mapa Interactivo de Departamentos y Gerentes IA</h2>
+            <p class="text-xs text-slate-400">Haz clic en una sala (o usa las flechas) para mover tu avatar Director y abrir consola.</p>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-950/80 border border-slate-800 rounded-xl p-1">
+            <button id="movePrevBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300" title="Sala anterior (←)">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span id="directorLocBadge" class="px-2 py-0.5 text-[10px] font-bold text-amber-300 whitespace-nowrap">Director en AG-00</span>
+            <button id="moveNextBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300" title="Siguiente sala (→)">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
 
-  if (!res.ok) {
-    const errBody = await res.text().catch(() => '');
-    throw new Error(`HTTP ${res.status}: ${errBody.slice(0, 120)}`);
-  }
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  return content ? String(content).trim() : null;
-}
+        <!-- Central HQ Floor Grid -->
+        <div id="hqFloorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
 
-function speakText(rawText, force = false) {
-  if (!force && state.voiceReadEnabled === false) return;
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    if (force) showToast('Tu navegador no soporta lectura en voz alta.', 'warn');
-    return;
-  }
-  try {
-    window.speechSynthesis.cancel();
-    const clean = stripForSpeech(rawText);
-    if (!clean) return;
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = 'es-VE';
-    utter.rate = 1.06;
-    utter.pitch = 1.25;
-    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-    const esVoice = voices.find(v => /es-VE|es-CO|es-MX|es-US/i.test(v.lang)) || voices.find(v => /^es/i.test(v.lang));
-    if (esVoice) utter.voice = esVoice;
-    window.speechSynthesis.speak(utter);
-  } catch (e) {
-    if (force) showToast('No se pudo reproducir la voz.', 'warn');
-  }
-}
+        <!-- External Integration Bay (Bottom strip inside floorplan) -->
+        <div class="mt-4 pt-4 border-t border-sky-500/20 grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
+              <i data-lucide="hard-drive" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-slate-200 truncate">Google Drive / ERP v4</div>
+              <div class="text-slate-400">Lectura segura • 0 escrituras</div>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0">
+              <i data-lucide="workflow" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-slate-200 truncate">Orquestador n8n (Fase 2)</div>
+              <div class="text-slate-400">En espera de conexión externa</div>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-emerald-500/25 p-3 flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-emerald-300 truncate">Aislamiento Activo</div>
+              <div class="text-slate-400">Solo ecosistema operativo</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-// ... (resto del código posterior)
+      <!-- Bottom Quick Links & Phase Roadmap -->
+      <div class="hud-panel rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="compass" class="w-4 h-4 text-sky-400"></i> Accesos Oficiales de tu Oficina Virtual (Drive)
+          </h3>
+          <span class="text-[10px] text-slate-400">Se abren en nueva pestaña</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <a href="https://docs.google.com/spreadsheets/d/1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk/edit" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 flex items-center gap-2 transition">
+            <i data-lucide="table" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span class="truncate font-semibold">Hoja de Tareas</span>
+          </a>
+          <a href="https://docs.google.com/document/d/1KTq7NyU_A6gO3ihoTNKLXT4rRa3075IRx-HkxwOoHyY/edit" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 flex items-center gap-2 transition">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+            <span class="truncate font-semibold">Manual Prompts</span>
+          </a>
+          <a href="https://docs.google.com/spreadsheets/d/1UUu2iEz3lJPG6x9yglNbYGMnv9ATbKWuM0LOcQI3lnA/edit" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 flex items-center gap-2 transition">
+            <i data-lucide="users" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span class="truncate font-semibold">CRM B2B</span>
+          </a>
+          <a href="https://drive.google.com/drive/folders/1KxRETM1Ze6bZ0Udch4mp9pexhqydLNfM" target="_blank" rel="noopener" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 flex items-center gap-2 transition">
+            <i data-lucide="folder-open" class="w-4 h-4 text-sky-400 shrink-0"></i>
+            <span class="truncate font-semibold">Carpeta IA</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: ACTIVE AGENT CONSOLE / COMMAND PANEL -->
+    <aside class="xl:col-span-5 hud-panel rounded-2xl flex flex-col overflow-hidden min-h-[560px] max-h-[82vh]">
+      <!-- Active Room Header -->
+      <div id="agentHeader" class="p-4 border-b border-slate-800 bg-slate-950/60 flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="agentAvatar" class="w-11 h-11 rounded-xl flex items-center justify-center border shrink-0"></div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="agentCodeBadge" class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">AG-00</span>
+              <span id="agentCadence" class="text-[10px] text-slate-400">Continuo</span>
+            </div>
+            <h3 id="agentName" class="text-sm sm:text-base font-bold text-white truncate">Gerente Principal</h3>
+            <p id="agentDept" class="text-[11px] text-slate-400 truncate">Dirección Central</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnApiKey" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-200 text-[11px] font-semibold flex items-center gap-1.5 transition" title="Configurar API Key de OpenRouter">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span class="hidden sm:inline">API</span>
+          </button>
+          <button id="btnVoiceReadToggle" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-sky-500/40 text-sky-200 text-[11px] font-semibold flex items-center gap-1.5 transition" title="Leer respuestas de Santi en voz alta">
+            <i id="voiceReadIcon" data-lucide="volume-2" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span id="voiceReadLabel" class="hidden sm:inline">Voz</span>
+          </button>
+          <button id="btnCopyPrompt" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span class="hidden sm:inline">Prompt</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Console Tabs -->
+      <div class="px-3 pt-2.5 border-b border-slate-800 flex items-center gap-1 overflow-x-auto text-xs bg-slate-950/40">
+        <button data-ctab="chat" type="button" class="ctab-btn px-3 py-2 font-semibold border-b-2 border-sky-400 text-sky-300 whitespace-nowrap">Consola IA</button>
+        <button data-ctab="tasks" type="button" class="ctab-btn px-3 py-2 font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">Tareas (<span id="tabTasksCount">0</span>)</button>
+        <button data-ctab="approvals" type="button" class="ctab-btn px-3 py-2 font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">Aprobaciones (<span id="tabApprovalsCount">0</span>)</button>
+        <button data-ctab="rules" type="button" class="ctab-btn px-3 py-2 font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">Reglas</button>
+      </div>
+
+      <!-- TAB 1: CHAT / INTERACTIVE COMMAND CONSOLE -->
+      <div id="ctab-chat" class="flex-1 flex flex-col min-h-0">
+        <div id="chatMessages" class="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-3 text-xs"></div>
+        <!-- Quick Commands -->
+        <div id="quickCmdBar" class="px-4 py-2 border-t border-slate-800/80 bg-slate-950/40 flex flex-wrap gap-1.5"></div>
+        <!-- Input -->
+        <form id="chatForm" class="p-3 border-t border-slate-800 bg-slate-950/70 flex items-center gap-2">
+          <button id="btnMicInput" type="button" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-bold text-xs flex items-center justify-center transition shrink-0" title="Hablar por micrófono">
+            <i id="micIcon" data-lucide="mic" class="w-4 h-4"></i>
+          </button>
+          <input id="chatInput" type="text" placeholder="Habla o escribe: resumen de hoy, alertas..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" autocomplete="off" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs flex items-center gap-1 transition shrink-0">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- TAB 2: TASKS -->
+      <div id="ctab-tasks" class="hidden flex-1 overflow-y-auto scrollbar-thin p-4 space-y-2.5 text-xs"></div>
+
+      <!-- TAB 3: HUMAN APPROVALS QUEUE -->
+      <div id="ctab-approvals" class="hidden flex-1 overflow-y-auto scrollbar-thin p-4 space-y-3 text-xs"></div>
+
+      <!-- TAB 4: RULES & ALLOWED FILES -->
+      <div id="ctab-rules" class="hidden flex-1 overflow-y-auto scrollbar-thin p-4 space-y-3 text-xs"></div>
+    </aside>
+  </main>
+
+  <!-- MODAL: CREATE NEW DEPARTMENT -->
+  <div id="newDeptModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hud-panel rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">Crear Nuevo Departamento Virtual</h3>
+          <p class="text-[11px] text-slate-400">Agrega una sala al mapa con su gerente principal IA</p>
+        </div>
+        <button id="closeNewDeptBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="newDeptForm" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Nombre del Departamento</label>
+          <input id="ndName" type="text" required placeholder="Ej: Atención Postventa" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Código Agente</label>
+            <input id="ndCode" type="text" required placeholder="AG-05" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Gerente Principal</label>
+            <input id="ndManager" type="text" required placeholder="Ej: Agente Postventa" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Misión Principal</label>
+          <textarea id="ndRole" rows="2" required placeholder="Ej: Dar seguimiento a clientes 48h después del despacho y recoger feedback." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-sky-400"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Frecuencia</label>
+            <input id="ndCadence" type="text" value="Diario / Por demanda" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Color de Sala</label>
+            <select id="ndColor" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-sky-400">
+              <option value="cyan">Cian (Control)</option>
+              <option value="amber">Ámbar (Comercial)</option>
+              <option value="emerald">Esmeralda (Calidad)</option>
+              <option value="violet">Violeta (Estrategia)</option>
+              <option value="rose">Rosa (Alertas)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelNewDeptBtn" type="button" class="px-3 py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold">Añadir Sala al HQ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: WHATSAPP + N8N BRIDGE (FASE 2) -->
+  <div id="whatsappModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hud-panel rounded-2xl max-w-lg w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
+            <i data-lucide="message-circle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">Puente WhatsApp Business API + n8n</h3>
+            <p class="text-[11px] text-slate-400">Estado actual: Arquitectura Fase 2 lista para conectar</p>
+          </div>
+        </div>
+        <button id="closeWhatsappBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="text-xs text-slate-300 space-y-3">
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+          <div class="font-bold text-sky-300">Flujo seguro (sin riesgo de bloqueo Meta):</div>
+          <p class="text-slate-300 leading-relaxed">
+            <strong>Cliente en WhatsApp</strong> → <strong>Meta Cloud API</strong> → <strong>n8n</strong> → lee tus hojas de Drive (solo lectura) → consulta al agente correcto (<code>AG-00</code> a <code>AG-04</code>) → deja el borrador en tu <strong>Cola de Aprobaciones</strong> antes de enviar precios o cobranzas.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+            <div class="text-[10px] font-bold text-emerald-300">1. NÚMERO OFICIAL</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">WhatsApp Business API (Meta)</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
+            <div class="text-[10px] font-bold text-amber-300">2. ORQUESTADOR</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">n8n en VPS o nube</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/25">
+            <div class="text-[10px] font-bold text-sky-300">3. SOLO LECTURA</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">ERP intacto por dentro</div>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">Esta vista previa local no se conecta a servidores privados ni APIs de Meta. Cuando tengas tu cuenta de Meta Developer y n8n listos, pasamos a la Fase 2 para pegar el Webhook oficial.</p>
+      </div>
+      <div class="flex justify-end">
+        <button id="okWhatsappBtn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'agroveca_hq_virtual_v2_santi';
+
+    const COLOR_MAP = {
+      sky: { border: 'border-sky-500/50', bg: 'bg-sky-500/15', text: 'text-sky-300', badge: 'bg-sky-500/20 text-sky-300' },
+      cyan: { border: 'border-cyan-500/45', bg: 'bg-cyan-500/15', text: 'text-cyan-300', badge: 'bg-cyan-500/20 text-cyan-300' },
+      amber: { border: 'border-amber-500/45', bg: 'bg-amber-500/15', text: 'text-amber-300', badge: 'bg-amber-500/20 text-amber-300' },
+      emerald: { border: 'border-emerald-500/45', bg: 'bg-emerald-500/15', text: 'text-emerald-300', badge: 'bg-emerald-500/20 text-emerald-300' },
+      violet: { border: 'border-violet-500/45', bg: 'bg-violet-500/15', text: 'text-violet-300', badge: 'bg-violet-500/20 text-violet-300' },
+      rose: { border: 'border-rose-500/45', bg: 'bg-rose-500/15', text: 'text-rose-300', badge: 'bg-rose-500/20 text-rose-300' }
+    };
+
+    const INITIAL_STATE = {
+      activeAgentId: 'AG-00',
+      activeCTab: 'chat',
+      audioEnabled: true,
+      agents: [
+        {
+          id: 'AG-00',
+          code: 'AG-00',
+          dept: 'Torre Central • Gerencia',
+          name: 'Gerente Principal (Santi)',
+          icon: 'cpu',
+          color: 'sky',
+          isCore: true,
+          cadence: 'Continuo • Punto único',
+          role: 'Coordina todos los departamentos desde afuera del ERP, consolida el pulso diario y te pide aprobación antes de ejecutar acciones comerciales o cobros.',
+          files: 'OFICINA_VIRTUAL_TAREAS_AGROVECA, resumen consolidado de AG-01 a AG-04',
+          rules: 'Solo lectura sobre Drive/ERP. Nunca inventa datos, RIFs ni precios. Escala toda decisión sensible a aprobación humana.',
+          prompt: 'Actúa como AG-00 (Santi), Gerente Principal virtual de AGROVECA. Audita el ecosistema desde afuera (100% solo lectura) usando OFICINA_VIRTUAL_TAREAS_AGROVECA. Dame cada día: (1) Top 3 alertas críticas, (2) qué debe hacer cada departamento (AG-01 a AG-04), y (3) borradores listos para aprobar. Nunca inventes cifras ni RIFs.',
+          quickCmds: ['Resumen ejecutivo hoy', 'Alertas críticas', '¿Qué priorizamos ahora?']
+        },
+        {
+          id: 'AG-01',
+          code: 'AG-01',
+          dept: 'Auditoría y Control',
+          name: 'Auditor Diario',
+          icon: 'shield-alert',
+          color: 'violet',
+          isCore: false,
+          cadence: 'Diario (8:00 AM)',
+          role: 'Resumir cada mañana KPIs operativos, alertas de licencias, estado de nómina y tareas vencidas.',
+          files: 'V66, Recepción y Despacho, Cartera v6, BDV, Banesco, Nómina 2027, Licencias, Oficina Virtual',
+          rules: 'Solo lectura. Nunca inventar datos. Prohibido acceder a archivos fuera del ecosistema operativo.',
+          prompt: 'Actúa como AG-01 Auditor Diario de AGROVECA. Revisa en solo lectura los archivos operativos del corte 18/12/2026 y repórtame: licencias por vencer, estado de nómina semanal S01 (31 cargos), atrasos bancarios (BDV y Banesco) y tareas de prioridad Alta.',
+          quickCmds: ['Licencias por vencer', 'Estado nómina S01', 'Atrasos bancarios']
+        },
+        {
+          id: 'AG-02',
+          code: 'AG-02',
+          dept: 'Comercial y Marketing',
+          name: 'Director B2B y Redes',
+          icon: 'megaphone',
+          color: 'amber',
+          isCore: false,
+          cadence: 'Diario / Por demanda',
+          role: 'Redactar respuestas B2B, seguimiento CRM y calendario de Instagram. Vive 100% afuera del ERP.',
+          files: 'CRM_COMERCIAL_B2B_AGROVECA, CALENDARIO_REDES_AGROVECA, Oficina Virtual',
+          rules: 'Solo borradores para aprobación humana. Nunca prometer precios ni plazos sin validar.',
+          prompt: 'Actúa como AG-02 Comercial B2B y Redes de AGROVECA (@GAHUMA.SMOKED). Prepara seguimiento de prospectos en CRM_COMERCIAL_B2B_AGROVECA y borradores de respuesta para WhatsApp/Instagram. Nunca prometas precios sin confirmación humana.',
+          quickCmds: ['Tareas comerciales', 'Borrador respuesta B2B', 'Plan Instagram']
+        },
+        {
+          id: 'AG-03',
+          code: 'AG-03',
+          dept: 'Cobranza y Admin.',
+          name: 'Control de Cartera',
+          icon: 'landmark',
+          color: 'cyan',
+          isCore: false,
+          cadence: 'Lun, Mié y Vie',
+          role: 'Revisar saldos vencidos, conciliación BDV/Banesco y consistencia de datos maestros.',
+          files: 'Cartera v6, BDV, Banesco, Oficina Virtual',
+          rules: 'Solo lectura y borradores. Prohibido registrar cestas LOG-001 en Administración.',
+          prompt: 'Actúa como AG-03 Cobranza y Administración de AGROVECA. Revisa atrasos en Banco de Venezuela y Banesco, saldos vencidos en Cartera v6 y campos vacíos de RIF (sin inventar ninguno). Nunca incluyas cestas LOG-001 en Administración.',
+          quickCmds: ['Pendientes bancos', 'Regla RIFs', 'Recordatorio cobro']
+        },
+        {
+          id: 'AG-04',
+          code: 'AG-04',
+          dept: 'Planta y Calidad',
+          name: 'Supervisor de Rendimiento',
+          icon: 'factory',
+          color: 'emerald',
+          isCore: false,
+          cadence: 'Diario (cierre de turno)',
+          role: 'Monitorear lotes, rendimiento (<33%), separación Propia/Maquila y cestas en Recepción.',
+          files: 'V66, Recepción y Despacho, Licencias, Oficina Virtual',
+          rules: 'Mantener Propia y Maquila separados. Cestas LOG-001 solo en Recepción y Despacho.',
+          prompt: 'Actúa como AG-04 Planta y Calidad de AGROVECA. Revisa lotes en V66 detectando rendimientos <33% manteniendo Producción Propia y Maquila separados, y verifica conciliación de cestas LOG-001 exclusivamente en Recepción y Despacho.',
+          quickCmds: ['Auditoría <33%', 'Cestas LOG-001', 'Propia vs Maquila']
+        }
+      ],
+      alerts: [
+        { id: 'AL-001', module: 'Legal y Dirección', level: 'ALTA', desc: 'LIC-05 Patente de Industria y Comercio próxima a vencer', due: '2027-01-05', action: 'Gestionar renovación ante Alcaldía' },
+        { id: 'AL-002', module: 'Legal y Dirección', level: 'ALTA', desc: 'LIC-01 Permiso Sanitario MPPS/SACS próximo a vencer', due: '2027-01-15', action: 'Gestionar renovación sanitaria' },
+        { id: 'AL-003', module: 'RRHH / Nómina', level: 'ALTA', desc: 'Cierre semana S01 (18/12 - 24/12/2026) con días laborados en 0', due: '2026-12-24', action: 'Cargar asistencia de 31 cargos hoy' },
+        { id: 'AL-004', module: 'Tesorería', level: 'MEDIA', desc: 'Banco de Venezuela sin movimientos desde 16/12/2026', due: '2026-12-16', action: 'Cargar movimientos faltantes con referencia' },
+        { id: 'AL-005', module: 'Tesorería', level: 'MEDIA', desc: 'Banco Banesco sin movimientos desde 15/12/2026', due: '2026-12-15', action: 'Cargar movimientos faltantes con referencia' }
+      ],
+      tasks: [
+        { id: 'T-001', dept: 'RRHH / Nómina', agent: 'AG-01', title: 'Cargar asistencia, horas extras y bonos de los 31 cargos en semana S01 (18/12 - 24/12/2026)', priority: 'Alta', due: '2026-12-24', status: 'Pendiente', owner: 'RRHH' },
+        { id: 'T-002', dept: 'Legal y Dirección', agent: 'AG-01', title: 'Iniciar renovación de LIC-05 Patente de Industria y Comercio', priority: 'Alta', due: '2027-01-05', status: 'Pendiente', owner: 'Dirección / Legal' },
+        { id: 'T-003', dept: 'Legal y Dirección', agent: 'AG-01', title: 'Iniciar renovación de LIC-01 Permiso Sanitario MPPS/SACS', priority: 'Alta', due: '2027-01-15', status: 'Pendiente', owner: 'Dirección / Legal' },
+        { id: 'T-004', dept: 'Administración', agent: 'AG-03', title: 'Actualizar movimientos bancarios pendientes en BDV (último mov. 16/12/2026)', priority: 'Alta', due: '2026-12-26', status: 'Pendiente', owner: 'Administración' },
+        { id: 'T-005', dept: 'Administración', agent: 'AG-03', title: 'Actualizar movimientos bancarios pendientes en Banesco (último mov. 15/12/2026)', priority: 'Alta', due: '2026-12-26', status: 'Pendiente', owner: 'Administración' },
+        { id: 'T-006', dept: 'Administración', agent: 'AG-03', title: 'Revisar saldos vencidos de clientes y preparar recordatorios de cobro', priority: 'Media', due: '2026-12-27', status: 'Pendiente', owner: 'Administración' },
+        { id: 'T-007', dept: 'Administración', agent: 'AG-03', title: 'Completar RIFs verificados faltantes en catálogo maestro (dejar en blanco si falta)', priority: 'Media', due: '2026-12-30', status: 'Pendiente', owner: 'Administración' },
+        { id: 'T-008', dept: 'Recepción y Despacho', agent: 'AG-04', title: 'Verificar correlativo de notas y conciliación de cestas LOG-001 (exclusivo de este módulo)', priority: 'Media', due: '2026-12-26', status: 'Pendiente', owner: 'Recepción y Despacho' },
+        { id: 'T-009', dept: 'Producción e Inventario', agent: 'AG-04', title: 'Auditar lotes con rendimiento menor a 33% separando Propia y Maquila', priority: 'Media', due: '2026-12-27', status: 'Pendiente', owner: 'Planta / Supervisor' },
+        { id: 'T-010', dept: 'Comercial y Marketing', agent: 'AG-02', title: 'Registrar primeros prospectos B2B reales (eliminar fila de ejemplo)', priority: 'Media', due: '2026-12-29', status: 'Pendiente', owner: 'Comercial' },
+        { id: 'T-011', dept: 'Comercial y Marketing', agent: 'AG-02', title: 'Programar publicaciones de arranque en el calendario de redes', priority: 'Baja', due: '2026-12-30', status: 'Pendiente', owner: 'Comercial' },
+        { id: 'T-012', dept: 'Dirección y TI', agent: 'AG-01', title: 'Instalar acceso directo de AGROVECA ERP en escritorio desde Panel Central', priority: 'Baja', due: '2026-12-24', status: 'Pendiente', owner: 'Dirección' }
+      ],
+      approvals: [
+        {
+          id: 'APR-01',
+          agent: 'AG-01',
+          title: 'Recordatorio interno: Cierre Nómina S01 (hoy 24/12)',
+          channel: 'WhatsApp interno (RRHH)',
+          body: 'Buenos días equipo RRHH. Hoy cierra la semana S01 (18/12 - 24/12/2026) de los 31 cargos activos. Por favor cargar asistencia, horas extras y bonos en NOMINA AGROVECA 2027 antes del cierre para congelar la tasa BCV oficial.',
+          status: 'Pendiente'
+        },
+        {
+          id: 'APR-02',
+          agent: 'AG-02',
+          title: 'Plantilla de primer contacto B2B (sin precios)',
+          channel: 'WhatsApp Business (Prospectos)',
+          body: 'Hola, te saludamos de AGROVECA (@GAHUMA.SMOKED), planta de ahumados en Santa Cruz de Aragua. Gracias por escribirnos. ¿Buscas producto terminado o servicio de maquila? Indícanos volumen estimado y ciudad para enviarte la cotización formal.',
+          status: 'Pendiente'
+        }
+      ],
+      chats: {
+        'AG-00': [
+          { from: 'agent', text: 'Bienvenido a **AGROVECA HQ Virtual**. Soy **Santi (AG-00)**, tu Gerente Principal. Hoy (24/12/2026) vigilo **5 alertas activas** y **12 tareas pendientes** desde afuera del ERP, en modo solo lectura.\n\nPrioridad #1 de hoy: **AL-003** (cierre de nómina S01 con días en 0). ¿Por cuál departamento quieres empezar?' }
+        ]
+      }
+    };
+
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.agents) && parsed.agents.length) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(INITIAL_STATE));
+    })();
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function esc(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function playHudBlip(freq = 540, dur = 0.055) {
+      if (!state.audioEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.035, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function showToast(msg, tone = 'ok') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      const cls = tone === 'warn'
+        ? 'bg-amber-950/95 border-amber-400 text-amber-100'
+        : 'bg-slate-900/95 border-sky-400 text-white';
+      el.className = `pointer-events-auto border-l-4 px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2900);
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+    function fallbackCopy(text, label) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(label);
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente.', 'warn');
+      }
+    }
+
+    function getActiveAgent() {
+      return state.agents.find(a => a.id === state.activeAgentId) || state.agents[0];
+    }
+
+    function agentTasks(ag) {
+      if (ag.isCore) return state.tasks;
+      return state.tasks.filter(t => t.agent === ag.code);
+    }
+
+    function agentApprovals(ag) {
+      if (ag.isCore) return state.approvals;
+      return state.approvals.filter(a => a.agent === ag.code);
+    }
+
+    function generateAgentReply(ag, userText) {
+      const q = userText.toLowerCase();
+      if (q.includes('licencia') || q.includes('sanit') || q.includes('patente')) {
+        return `Alertas de licencias vigentes:\n• **AL-001 (ALTA):** LIC-05 Patente de Industria y Comercio vence **2027-01-05**.\n• **AL-002 (ALTA):** LIC-01 Permiso Sanitario MPPS/SACS vence **2027-01-15**.\n\nAmbas tienen tareas abiertas (T-002 y T-003).`;
+      }
+      if (q.includes('nomina') || q.includes('nómina') || q.includes('s01') || q.includes('31')) {
+        return `**AL-003 (ALTA):** Hoy **24/12/2026** cierra la semana **S01 (18/12 - 24/12/2026)** con los **31 cargos activos** y días laborados en **0**. Tienes un recordatorio listo en la pestaña **Aprobaciones** (APR-01).`;
+      }
+      if (q.includes('banco') || q.includes('bdv') || q.includes('banesco') || q.includes('atraso')) {
+        return `Estado bancario (en solo lectura):\n• **AL-004 (MEDIA):** Banco de Venezuela sin movimientos desde **16/12/2026** (T-004).\n• **AL-005 (MEDIA):** Banco Banesco sin movimientos desde **15/12/2026** (T-005).`;
+      }
+      if (q.includes('cesta') || q.includes('log-001')) {
+        return `Regla estricta: las cestas **LOG-001** son exclusivas de **Recepción y Despacho** (HISTORIAL y CONCILIACIÓN DE CESTAS). Nunca se pasan a Administración ni Producción. Tarea activa: **T-008**.`;
+      }
+      if (q.includes('propia') || q.includes('maquila') || q.includes('33')) {
+        return `En Planta (**V66**) se mantienen **Producción Propia** y **Maquila** separados más el promedio ponderado combinado. La tarea **T-009** audita lotes con rendimiento **<33%**.`;
+      }
+      if (q.includes('rif')) {
+        return `Política de integridad: **cero RIFs ficticios**. Los que falten se dejan en blanco hasta verificarlos en documento real (tarea **T-007**).`;
+      }
+      if (q.includes('b2b') || q.includes('instagram') || q.includes('redes') || q.includes('marketing') || q.includes('whatsapp') || q.includes('comercial')) {
+        return `En Comercial y Marketing (afuera del ERP) tenemos:\n• **T-010:** Registrar primeros prospectos B2B reales en el CRM.\n• **T-011:** Programar publicaciones de arranque en Instagram.\n• En **Aprobaciones** tienes el borrador **APR-02** listo para primer contacto sin prometer precios.`;
+      }
+      if (q.includes('resumen') || q.includes('hoy') || q.includes('prior') || q.includes('alerta') || q.includes('crit')) {
+        const altas = state.alerts.filter(a => a.level === 'ALTA');
+        const pend = state.tasks.filter(t => t.status === 'Pendiente').length;
+        const apr = state.approvals.filter(a => a.status === 'Pendiente').length;
+        return `Pulso ejecutivo de **AGROVECA** (24/12/2026):\n• **${altas.length} alertas ALTA:** LIC-05 (05/01), LIC-01 (15/01) y cierre Nómina S01 (hoy 24/12).\n• **${pend} tareas pendientes** en Tareas Maestras.\n• **${apr} borrador(es)** esperando tu aprobación humana.\n\nTodo verificado en solo lectura. No se modificó ninguna hoja del ERP.`;
+      }
+      const myT = agentTasks(ag);
+      return `Recibido en **${ag.dept} (${ag.code})**. Actualmente superviso **${myT.length} tarea(s)** bajo la regla: *${ag.rules}*\n\nPuedes preguntarme por **resumen de hoy**, **alertas**, **nómina S01**, **bancos**, **cestas LOG-001** o **borrador B2B**, o abrir la pestaña **Tareas** para marcar avances.`;
+    }
+
+    function selectAgent(id, playSound = true) {
+      state.activeAgentId = id;
+      saveState();
+      if (playSound) playHudBlip(620, 0.05);
+      renderAll();
+    }
+
+    function moveAgentStep(delta) {
+      const idx = state.agents.findIndex(a => a.id === state.activeAgentId);
+      const next = (idx + delta + state.agents.length) % state.agents.length;
+      selectAgent(state.agents[next].id, true);
+    }
+
+    function renderFloorplan() {
+      const grid = document.getElementById('hqFloorGrid');
+      const active = getActiveAgent();
+      document.getElementById('directorLocBadge').textContent = `Director en ${active.code}`;
+
+      grid.innerHTML = state.agents.map(ag => {
+        const c = COLOR_MAP[ag.color] || COLOR_MAP.cyan;
+        const isActive = ag.id === state.activeAgentId;
+        const myT = agentTasks(ag);
+        const pend = myT.filter(t => t.status === 'Pendiente').length;
+        const myApr = agentApprovals(ag).filter(a => a.status === 'Pendiente').length;
+        return `
+          <button type="button" data-agid="${esc(ag.id)}" class="room-card ${ag.isCore ? 'core' : ''} ${isActive ? 'active' : ''} rounded-2xl p-3.5 text-left flex flex-col gap-2.5 cursor-pointer">
+            <div class="flex items-start justify-between gap-2">
+              <div class="w-10 h-10 rounded-xl ${c.bg} border ${c.border} ${c.text} flex items-center justify-center shrink-0 ${isActive ? 'avatar-bob' : ''}">
+                <i data-lucide="${esc(ag.icon)}" class="w-5 h-5"></i>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${isActive ? '<span class="px-1.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/50 text-amber-300 text-[9px] font-bold">TÚ</span>' : ''}
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${c.badge}">${esc(ag.code)}</span>
+              </div>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-white leading-tight">${esc(ag.dept)}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${esc(ag.name)}</div>
+            </div>
+            <div class="mt-auto pt-2 border-t border-slate-800/90 flex items-center justify-between text-[10px] text-slate-400">
+              <span>${pend} pend.</span>
+              ${myApr > 0 ? `<span class="text-violet-300 font-semibold">${myApr} aprob.</span>` : '<span class="text-emerald-400">Activo</span>'}
+            </div>
+          </button>`;
+      }).join('');
+
+      grid.querySelectorAll('button[data-agid]').forEach(btn => {
+        btn.addEventListener('click', () => selectAgent(btn.dataset.agid, true));
+      });
+    }
+
+    function renderStats() {
+      document.getElementById('statDepts').textContent = state.agents.length;
+      document.getElementById('statAlerts').textContent = state.alerts.length;
+      document.getElementById('statPending').textContent = state.tasks.filter(t => t.status === 'Pendiente').length;
+      document.getElementById('statApprovals').textContent = state.approvals.filter(a => a.status === 'Pendiente').length;
+    }
+
+    function renderConsole() {
+      const ag = getActiveAgent();
+      const c = COLOR_MAP[ag.color] || COLOR_MAP.cyan;
+
+      const av = document.getElementById('agentAvatar');
+      av.className = `w-11 h-11 rounded-xl flex items-center justify-center border shrink-0 ${c.bg} ${c.border} ${c.text}`;
+      av.innerHTML = `<i data-lucide="${esc(ag.icon)}" class="w-5 h-5"></i>`;
+
+      const badge = document.getElementById('agentCodeBadge');
+      badge.className = `text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${c.badge}`;
+      badge.textContent = ag.code;
+
+      document.getElementById('agentCadence').textContent = ag.cadence;
+      document.getElementById('agentName').textContent = ag.name;
+      document.getElementById('agentDept').textContent = ag.dept;
+
+      const myT = agentTasks(ag);
+      const myApr = agentApprovals(ag);
+      document.getElementById('tabTasksCount').textContent = myT.length;
+      document.getElementById('tabApprovalsCount').textContent = myApr.filter(a => a.status === 'Pendiente').length;
+
+      // Tabs active state
+      document.querySelectorAll('.ctab-btn').forEach(btn => {
+        const isAct = btn.dataset.ctab === state.activeCTab;
+        btn.className = isAct
+          ? 'ctab-btn px-3 py-2 font-semibold border-b-2 border-sky-400 text-sky-300 whitespace-nowrap'
+          : 'ctab-btn px-3 py-2 font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap';
+      });
+      ['chat', 'tasks', 'approvals', 'rules'].forEach(k => {
+        document.getElementById(`ctab-${k}`).classList.toggle('hidden', k !== state.activeCTab);
+      });
+
+      // Chat messages
+      if (!state.chats[ag.id]) {
+        state.chats[ag.id] = [
+          { from: 'agent', text: `Sala **${ag.dept}** activa. Soy **${ag.name} (${ag.code})**.\n${ag.role}` }
+        ];
+      }
+      const chatBox = document.getElementById('chatMessages');
+      chatBox.innerHTML = state.chats[ag.id].map(m => {
+        const formatted = esc(m.text)
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.+?)\*/g, '<em>$1</em>')
+          .replace(/\n/g, '<br/>');
+        if (m.from === 'user') {
+          return `<div class="flex justify-end"><div class="max-w-[85%] rounded-2xl rounded-br-sm bg-sky-500 text-slate-950 font-medium px-3.5 py-2">${formatted}</div></div>`;
+        }
+        return `<div class="flex justify-start items-end gap-1.5"><div class="max-w-[88%] rounded-2xl rounded-bl-sm bg-slate-800/90 border border-slate-700 text-slate-100 px-3.5 py-2.5 leading-relaxed">${formatted}</div><button type="button" data-speak-text="${esc(m.text)}" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-400 hover:text-sky-300 transition shrink-0" title="Escuchar respuesta"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button></div>`;
+      }).join('');
+      chatBox.querySelectorAll('button[data-speak-text]').forEach(btn => {
+        btn.addEventListener('click', () => speakText(btn.dataset.speakText, true));
+      });
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      // Quick command chips
+      const qc = document.getElementById('quickCmdBar');
+      const cmds = ag.quickCmds || ['Resumen ejecutivo hoy', 'Alertas críticas'];
+      qc.innerHTML = cmds.map(cmd =>
+        `<button type="button" data-qcmd="${esc(cmd)}" class="px-2.5 py-1 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-sky-300 transition">${esc(cmd)}</button>`
+      ).join('');
+      qc.querySelectorAll('button[data-qcmd]').forEach(btn => {
+        btn.addEventListener('click', () => sendUserPrompt(btn.dataset.qcmd));
+      });
+
+      // Tasks tab
+      const tasksEl = document.getElementById('ctab-tasks');
+      tasksEl.innerHTML = myT.length ? myT.map(t => {
+        const isDone = t.status === 'Hecha';
+        const prioCls = t.priority === 'Alta' ? 'bg-rose-500/20 text-rose-300' : (t.priority === 'Media' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-700 text-slate-300');
+        return `<div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-300">${esc(t.id)} • ${esc(t.agent)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${prioCls}">${esc(t.priority)}</span>
+          </div>
+          <div class="text-slate-100 ${isDone ? 'line-through opacity-55' : ''}">${esc(t.title)}</div>
+          <div class="flex items-center justify-between pt-1 text-[10px] text-slate-400">
+            <span>Límite: ${esc(t.due)} • ${esc(t.owner)}</span>
+            <button type="button" data-toggle-task="${esc(t.id)}" class="px-2 py-0.5 rounded-md font-bold transition ${isDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">
+              ${isDone ? 'Hecha ✓' : 'Marcar hecha'}
+            </button>
+          </div>
+        </div>`;
+      }).join('') : '<div class="text-slate-400 text-center py-8">No hay tareas asignadas a esta sala todavía.</div>';
+
+      tasksEl.querySelectorAll('button[data-toggle-task]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.tasks.find(x => x.id === btn.dataset.toggleTask);
+          if (!item) return;
+          item.status = item.status === 'Hecha' ? 'Pendiente' : 'Hecha';
+          saveState();
+          playHudBlip(item.status === 'Hecha' ? 760 : 420, 0.06);
+          renderAll();
+          showToast(`${item.id} marcada como ${item.status} (vista local).`);
+        });
+      });
+
+      // Approvals tab
+      const aprEl = document.getElementById('ctab-approvals');
+      aprEl.innerHTML = myApr.length ? myApr.map(a => {
+        const badgeCls = a.status === 'Aprobado' ? 'bg-emerald-500/20 text-emerald-300' : (a.status === 'Descartado' ? 'bg-rose-500/20 text-rose-300' : 'bg-violet-500/20 text-violet-300');
+        return `<div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">${esc(a.id)} • ${esc(a.channel)}</div>
+              <div class="font-bold text-white">${esc(a.title)}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${esc(a.status)}</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-slate-300 leading-relaxed">${esc(a.body)}</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-copy-apr="${esc(a.id)}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Copiar texto</button>
+            ${a.status === 'Pendiente' ? `
+              <button type="button" data-apr-act="Aprobado" data-apr-id="${esc(a.id)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Aprobar</button>
+              <button type="button" data-apr-act="Descartado" data-apr-id="${esc(a.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 font-semibold">Descartar</button>
+            ` : ''}
+          </div>
+        </div>`;
+      }).join('') : '<div class="text-slate-400 text-center py-8">Sin borradores pendientes de aprobación para esta sala.</div>';
+
+      aprEl.querySelectorAll('button[data-copy-apr]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.approvals.find(x => x.id === btn.dataset.copyApr);
+          if (item) copyText(item.body, `Texto de ${item.id} copiado.`);
+        });
+      });
+      aprEl.querySelectorAll('button[data-apr-act]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.approvals.find(x => x.id === btn.dataset.aprId);
+          if (!item) return;
+          item.status = btn.dataset.aprAct;
+          saveState();
+          playHudBlip(item.status === 'Aprobado' ? 820 : 320, 0.07);
+          renderAll();
+          showToast(`${item.id}: ${item.status}.`);
+        });
+      });
+
+      // Rules tab
+      const rulesEl = document.getElementById('ctab-rules');
+      rulesEl.innerHTML = `
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Misión del Departamento</div>
+          <p class="text-slate-200 leading-relaxed">${esc(ag.role)}</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Archivos Permitidos (Solo Lectura)</div>
+          <p class="text-slate-300 leading-relaxed">${esc(ag.files)}</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-rose-950/35 border border-rose-500/30 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-rose-300">Reglas y Prohibiciones</div>
+          <p class="text-rose-100/90 leading-relaxed">${esc(ag.rules)}</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-300">Prompt Oficial</span>
+            <button id="rulesCopyPromptBtn" type="button" class="text-[10px] font-bold text-sky-300 hover:underline">Copiar</button>
+          </div>
+          <p class="text-slate-300 leading-relaxed">${esc(ag.prompt)}</p>
+        </div>
+      `;
+      const rcBtn = document.getElementById('rulesCopyPromptBtn');
+      if (rcBtn) rcBtn.addEventListener('click', () => copyText(ag.prompt, `Prompt de ${ag.code} copiado.`));
+    }
+
+    async function fetchOpenRouterReply(ag, userText) {
+      const apiKey = (localStorage.getItem('OPENROUTER_API_KEY') || '').trim();
+      if (!apiKey) return null;
+
+      const history = (state.chats[ag.id] || []).slice(-8).map(m => ({
+        role: m.from === 'user' ? 'user' : 'assistant',
+        content: m.text
+      }));
+
+      const contextResumen = [
+        `Alertas activas: ${state.alerts.map(a => `${a.id} (${a.level}): ${a.desc} [vence ${a.due}]`).join(' | ')}`,
+        `Tareas pendientes: ${state.tasks.filter(t => t.status === 'Pendiente').length} de ${state.tasks.length}.`,
+        `Aprobaciones pendientes: ${state.approvals.filter(a => a.status === 'Pendiente').length}.`
+      ].join('\n');
+
+      const systemPrompt = `${ag.prompt}\n\nResponde siempre en español como ${ag.name} (${ag.code}), el asistente ejecutivo de AGROVECA HQ Virtual. Sé claro, conciso y accionable.\n\nContexto operativo actual (solo lectura):\n${contextResumen}`;
+
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+          'HTTP-Referer': window.location.origin || 'https://extension-https-app.netlify.app',
+          'X-Title': 'AGROVECA HQ Virtual'
+        },
+        body: JSON.stringify({
+          model: 'openrouter/free',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            ...history,
+            { role: 'user', content: userText }
+          ]
+        })
+      });
+
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status}: ${errBody.slice(0, 120)}`);
+      }
+      const data = await res.json();
+      const content = data?.choices?.[0]?.message?.content;
+      return content ? String(content).trim() : null;
+    }
+
+    async function sendUserPrompt(text) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      const ag = getActiveAgent();
+      if (!state.chats[ag.id]) state.chats[ag.id] = [];
+
+      state.chats[ag.id].push({ from: 'user', text: clean });
+      const apiKey = (localStorage.getItem('OPENROUTER_API_KEY') || '').trim();
+
+      state.activeCTab = 'chat';
+      if (apiKey) {
+        state.chats[ag.id].push({ from: 'agent', text: 'Pensando...', _pending: true });
+        renderConsole();
+        if (window.lucide && lucide.createIcons) lucide.createIcons();
+      }
+
+      let reply;
+      if (apiKey) {
+        try {
+          reply = await fetchOpenRouterReply(ag, clean);
+        } catch (err) {
+          showToast('Error con OpenRouter; usando respuesta local.', 'warn');
+          reply = null;
+        }
+      }
+
+      if (!reply) {
+        reply = generateAgentReply(ag, clean);
+      }
+
+      const lastMsg = state.chats[ag.id][state.chats[ag.id].length - 1];
+      if (lastMsg && lastMsg._pending) {
+        state.chats[ag.id][state.chats[ag.id].length - 1] = { from: 'agent', text: reply };
+      } else {
+        state.chats[ag.id].push({ from: 'agent', text: reply });
+      }
+
+      saveState();
+      playHudBlip(700, 0.05);
+      renderConsole();
+      if (window.lucide && lucide.createIcons) lucide.createIcons();
+      if (state.voiceReadEnabled !== false) speakText(reply, false);
+    }
+
+    function renderAll() {
+      renderStats();
+      renderFloorplan();
+      renderConsole();
+      if (window.lucide && lucide.createIcons) lucide.createIcons();
+    }
+
+    // Event bindings
+    document.getElementById('movePrevBtn').addEventListener('click', () => moveAgentStep(-1));
+    document.getElementById('moveNextBtn').addEventListener('click', () => moveAgentStep(1));
+    document.getElementById('btnAudioToggle').addEventListener('click', () => {
+      state.audioEnabled = !state.audioEnabled;
+      saveState();
+      const ic = document.getElementById('audioIcon');
+      ic.setAttribute('data-lucide', state.audioEnabled ? 'volume-2' : 'volume-x');
+      if (window.lucide && lucide.createIcons) lucide.createIcons();
+      showToast(state.audioEnabled ? 'Sonido HUD activado.' : 'Sonido HUD silenciado.');
+    });
+
+    const btnApiKey = document.getElementById('btnApiKey');
+    if (btnApiKey) {
+      btnApiKey.addEventListener('click', () => {
+        const current = localStorage.getItem('OPENROUTER_API_KEY') || '';
+        const input = prompt(
+          'Pega tu API Key de OpenRouter (se guarda solo en este navegador).\nDeja vacío y acepta para borrarla:',
+          current
+        );
+        if (input === null) return;
+        const trimmed = input.trim();
+        if (trimmed) {
+          localStorage.setItem('OPENROUTER_API_KEY', trimmed);
+          showToast('API Key guardada en este navegador.');
+        } else {
+          localStorage.removeItem('OPENROUTER_API_KEY');
+          showToast('API Key eliminada (modo local activo).', 'warn');
+        }
+      });
+    }
+
+    document.getElementById('btnCopyPrompt').addEventListener('click', () => {
+      const ag = getActiveAgent();
+      copyText(ag.prompt, `Prompt oficial de ${ag.code} copiado.`);
+    });
+
+    document.querySelectorAll('.ctab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeCTab = btn.dataset.ctab;
+        saveState();
+        playHudBlip(490, 0.04);
+        renderConsole();
+        if (window.lucide && lucide.createIcons) lucide.createIcons();
+      });
+    });
+
+    document.getElementById('chatForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('chatInput');
+      sendUserPrompt(inp.value);
+      inp.value = '';
+    });
+
+    // Keyboard navigation (game feel)
+    window.addEventListener('keydown', e => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+      if (e.key === 'ArrowRight') moveAgentStep(1);
+      if (e.key === 'ArrowLeft') moveAgentStep(-1);
+    });
+
+    // New Department Modal
+    const ndModal = document.getElementById('newDeptModal');
+    document.getElementById('btnNewDept').addEventListener('click', () => ndModal.classList.remove('hidden'));
+    document.getElementById('closeNewDeptBtn').addEventListener('click', () => ndModal.classList.add('hidden'));
+    document.getElementById('cancelNewDeptBtn').addEventListener('click', () => ndModal.classList.add('hidden'));
+    document.getElementById('newDeptForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const code = document.getElementById('ndCode').value.trim().toUpperCase();
+      if (state.agents.some(a => a.code === code)) {
+        showToast(`El código ${code} ya existe.`, 'warn');
+        return;
+      }
+      const newAg = {
+        id: code,
+        code,
+        dept: document.getElementById('ndName').value.trim(),
+        name: document.getElementById('ndManager').value.trim(),
+        icon: 'sparkles',
+        color: document.getElementById('ndColor').value,
+        isCore: false,
+        cadence: document.getElementById('ndCadence').value.trim() || 'Diario',
+        role: document.getElementById('ndRole').value.trim(),
+        files: 'OFICINA_VIRTUAL_TAREAS_AGROVECA (solo lectura)',
+        rules: 'Solo lectura sobre Drive/ERP. Borradores sujetos a aprobación humana.',
+        prompt: `Actúa como ${code} (${document.getElementById('ndManager').value.trim()}) del departamento ${document.getElementById('ndName').value.trim()} en AGROVECA. Misión: ${document.getElementById('ndRole').value.trim()}. Opera en solo lectura y nunca inventes datos.`,
+        quickCmds: ['Resumen ejecutivo hoy', 'Alertas críticas']
+      };
+      state.agents.push(newAg);
+      state.activeAgentId = newAg.id;
+      saveState();
+      ndModal.classList.add('hidden');
+      e.target.reset();
+      playHudBlip(880, 0.08);
+      renderAll();
+      showToast(`Departamento ${newAg.dept} (${newAg.code}) añadido al HQ.`);
+    });
+
+    // WhatsApp Bridge Modal
+    const waModal = document.getElementById('whatsappModal');
+    document.getElementById('btnOpenWhatsappModal').addEventListener('click', () => waModal.classList.remove('hidden'));
+    document.getElementById('closeWhatsappBtn').addEventListener('click', () => waModal.classList.add('hidden'));
+    document.getElementById('okWhatsappBtn').addEventListener('click', () => waModal.classList.add('hidden'));
+
+
+    // ---------- VOZ DE SANTI (MICRÓFONO + LECTURA EN VOZ ALTA) ----------
+    if (typeof state.voiceReadEnabled === 'undefined') state.voiceReadEnabled = true;
+    let activeRecognition = null;
+    let isMicListening = false;
+
+    function stripForSpeech(raw) {
+      return String(raw || '')
+        .replace(/\*\*(.+?)\*\*/g, '$1')
+        .replace(/\*(.+?)\*/g, '$1')
+        .replace(/[•|]/g, ', ')
+        .replace(/\n+/g, '. ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function speakText(rawText, force = false) {
+      if (!force && state.voiceReadEnabled === false) return;
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        if (force) showToast('Tu navegador no soporta lectura en voz alta.', 'warn');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const clean = stripForSpeech(rawText);
+        if (!clean) return;
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = 'es-VE';
+        utter.rate = 1.02;
+        utter.pitch = 1.0;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const esVoice = voices.find(v => /es-VE|es-CO|es-MX|es-US/i.test(v.lang)) || voices.find(v => /^es/i.test(v.lang));
+        if (esVoice) utter.voice = esVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        if (force) showToast('No se pudo reproducir la voz.', 'warn');
+      }
+    }
+
+    function syncVoiceReadBtn() {
+      const btn = document.getElementById('btnVoiceReadToggle');
+      const ic = document.getElementById('voiceReadIcon');
+      const lbl = document.getElementById('voiceReadLabel');
+      const on = state.voiceReadEnabled !== false;
+      if (btn) btn.className = on
+        ? 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-sky-500/40 text-sky-200 text-[11px] font-semibold flex items-center gap-1.5 transition'
+        : 'px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 text-[11px] font-semibold flex items-center gap-1.5 transition';
+      if (ic) ic.setAttribute('data-lucide', on ? 'volume-2' : 'volume-x');
+      if (lbl) lbl.textContent = on ? 'Voz' : 'Mute';
+      if (window.lucide && lucide.createIcons) lucide.createIcons();
+    }
+
+    function toggleMicDictation() {
+      const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const micBtn = document.getElementById('btnMicInput');
+      const inp = document.getElementById('chatInput');
+      if (!Rec) {
+        showToast('Tu navegador no permite dictado por voz. Prueba con Chrome o Edge.', 'warn');
+        return;
+      }
+      if (isMicListening && activeRecognition) {
+        activeRecognition.stop();
+        return;
+      }
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        activeRecognition = new Rec();
+        activeRecognition.lang = 'es-VE';
+        activeRecognition.interimResults = false;
+        activeRecognition.maxAlternatives = 1;
+
+        activeRecognition.onstart = function() {
+          isMicListening = true;
+          if (micBtn) micBtn.classList.add('mic-listening');
+          if (inp) inp.placeholder = 'Escuchando... habla ahora';
+          playHudBlip(680, 0.05);
+        };
+        activeRecognition.onresult = function(event) {
+          const transcript = event.results && event.results[0] && event.results[0][0]
+            ? event.results[0][0].transcript
+            : '';
+          if (transcript) {
+            if (inp) inp.value = transcript;
+            sendUserPrompt(transcript);
+            if (inp) inp.value = '';
+          }
+        };
+        activeRecognition.onerror = function(event) {
+          const msg = event && event.error === 'not-allowed'
+            ? 'Activa el permiso de micrófono en tu navegador.'
+            : 'No se pudo escuchar con claridad. Intenta de nuevo.';
+          showToast(msg, 'warn');
+        };
+        activeRecognition.onend = function() {
+          isMicListening = false;
+          if (micBtn) micBtn.classList.remove('mic-listening');
+          if (inp) inp.placeholder = 'Habla o escribe: resumen de hoy, alertas...';
+        };
+        activeRecognition.start();
+      } catch (e) {
+        isMicListening = false;
+        if (micBtn) micBtn.classList.remove('mic-listening');
+        showToast('Error iniciando el micrófono.', 'warn');
+      }
+    }
+
+    document.getElementById('btnVoiceReadToggle').addEventListener('click', function() {
+      state.voiceReadEnabled = state.voiceReadEnabled === false ? true : false;
+      if (!state.voiceReadEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      saveState();
+      syncVoiceReadBtn();
+      showToast(state.voiceReadEnabled ? 'Voz de Santi activada.' : 'Voz de Santi silenciada.');
+    });
+
+    document.getElementById('btnMicInput').addEventListener('click', toggleMicDictation);
+    syncVoiceReadBtn();
+
+    renderAll();
+  </script>
+</body>
+</html>
