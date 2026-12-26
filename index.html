@@ -1118,10 +1118,12 @@
         if (!clean) return;
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = 'es-VE';
-        utter.rate = 1.06;
-        utter.pitch = 1.25;
+        utter.rate = 1.03;
+        utter.pitch = 0.94;
         const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const esVoice = voices.find(v => /es-VE|es-CO|es-MX|es-US/i.test(v.lang)) || voices.find(v => /^es/i.test(v.lang));
+        const esVoice = voices.find(v => /es-VE|es-CO|es-MX|es-US/i.test(v.lang) && /jorge|pablo|alvaro|álvaro|raul|raúl|diego|tomas|tomás|carlos|enrique|male|masculin/i.test(v.name)) 
+          || voices.find(v => /es-VE|es-CO|es-MX|es-US/i.test(v.lang)) 
+          || voices.find(v => /^es/i.test(v.lang));
         if (esVoice) utter.voice = esVoice;
         window.speechSynthesis.speak(utter);
       } catch (e) {
