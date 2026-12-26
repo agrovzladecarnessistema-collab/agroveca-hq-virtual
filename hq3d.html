@@ -164,7 +164,7 @@
     const defaultTarget = new THREE.Vector3(0, 1.2, -0.5);
     camera.position.copy(defaultCamPos);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -172,6 +172,8 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
     document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -199,10 +201,13 @@
     cyanFill.position.set(-16, 12, -12);
     scene.add(cyanFill);
 
+    // Color azul para TODA la pared izquierda y fondo de respaldo
+    const logoBlue = 0x0b3d91; // Ajusta este código hex si tu logo usa un azul más claro u oscuro
+
     // Materiales claros y elegantes
     const matSlab = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.25 });
     const matFloor = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.55, metalness: 0.05 });
-    const matWall = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7, metalness: 0.02 });
+    const matBlueWall = new THREE.MeshStandardMaterial({ color: logoBlue, roughness: 0.55, metalness: 0.08 });
     const matWood = new THREE.MeshStandardMaterial({ color: 0xd6b48c, roughness: 0.55, metalness: 0.02 });
     const matDeskWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.05 });
     const matDarkFrame = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.55 });
@@ -237,14 +242,43 @@
     floor.receiveShadow = true;
     scene.add(floor);
 
-    // 2 Paredes traseras en L (estilo cutaway isométrico)
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(22, 6.2, 0.35), matWall);
+    // PARED TRASERA (DERECHA) COMPLETA con fondo azul + logo nítido en alta definición
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(22, 6.2, 0.35), matBlueWall);
     backWall.position.set(0, 3.1, -8.85);
     backWall.receiveShadow = true;
     backWall.castShadow = true;
     scene.add(backWall);
 
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 6.2, 18), matWall);
+    const texLoader = new THREE.TextureLoader();
+    texLoader.load('LOGO_OFICIAL_AGROVECA_OSCURO.jpg', (logoTex) => {
+      logoTex.colorSpace = THREE.SRGBColorSpace;
+      logoTex.anisotropy = maxAnisotropy;
+      logoTex.minFilter = THREE.LinearMipmapLinearFilter;
+      logoTex.magFilter = THREE.LinearFilter;
+      logoTex.generateMipmaps = true;
+      logoTex.needsUpdate = true;
+
+      // Calcula proporción exacta para que no se deforme ni se vea borroso
+      const maxW = 21.6;
+      const maxH = 5.8;
+      const imgAspect = logoTex.image.width / logoTex.image.height;
+      let planeW = maxW;
+      let planeH = planeW / imgAspect;
+      if (planeH > maxH) {
+        planeH = maxH;
+        planeW = planeH * imgAspect;
+      }
+
+      const backWallLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(planeW, planeH),
+        new THREE.MeshBasicMaterial({ map: logoTex })
+      );
+      backWallLogo.position.set(0, 3.1, -8.66);
+      scene.add(backWallLogo);
+    });
+
+    // PARED IZQUIERDA COMPLETA en azul del logo
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 6.2, 18), matBlueWall);
     leftWall.position.set(-10.85, 3.1, 0);
     leftWall.receiveShadow = true;
     leftWall.castShadow = true;
@@ -257,39 +291,6 @@
     const topLedLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 18.1), matCyanLed);
     topLedLeft.position.set(-10.65, 6.18, 0);
     scene.add(topLedLeft);
-
-    // Franja vinotinto en zócalo trasero
-    const trimBack = new THREE.Mesh(new THREE.BoxGeometry(21.6, 0.28, 0.08), matVinotinto);
-    trimBack.position.set(0, 0.24, -8.64);
-    scene.add(trimBack);
-
-    // Pared IZQUIERDA: Panel sólido en azul del logo
-    const logoBlue = 0x0b3d91; // Ajusta este código hex si el azul de tu logo es más claro u oscuro
-    const blueWallPanel = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 2.5, 7.6),
-      new THREE.MeshStandardMaterial({ color: logoBlue, roughness: 0.45, metalness: 0.1 })
-    );
-    blueWallPanel.position.set(-10.58, 3.6, -2.5);
-    scene.add(blueWallPanel);
-
-    // Pared TRASERA (DERECHA): Imagen del logo oficial de AGROVECA
-    const texLoader = new THREE.TextureLoader();
-    const logoTex = texLoader.load('LOGO_OFICIAL_AGROVECA_OSCURO.jpg');
-    logoTex.colorSpace = THREE.SRGBColorSpace;
-
-    const frameBack = new THREE.Mesh(
-      new THREE.BoxGeometry(5.8, 2.4, 0.12),
-      matDarkFrame
-    );
-    frameBack.position.set(-1.5, 3.6, -8.62);
-    scene.add(frameBack);
-
-    const wallScreenBack = new THREE.Mesh(
-      new THREE.BoxGeometry(5.6, 2.2, 0.16),
-      new THREE.MeshBasicMaterial({ map: logoTex })
-    );
-    wallScreenBack.position.set(-1.5, 3.6, -8.56);
-    scene.add(wallScreenBack);
 
     // Helper: Planta decorativa
     function addPlant(x, z, scale = 1) {
@@ -423,7 +424,6 @@
     officeGlassLeft.position.set(-3.6, 2.3, 0);
     officeGroup.add(officeGlassLeft);
 
-    // Marco metálico negro de la oficina de cristal
     const framePosts = [[-3.6, 3.2], [3.6, 3.2], [-3.6, -3.2]];
     framePosts.forEach(([fx, fz]) => {
       const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.7, 0.12), matDarkFrame);
@@ -437,7 +437,6 @@
     topRailL.position.set(-3.6, 4.66, 0);
     officeGroup.add(topRailL);
 
-    // Escritorio ejecutivo de Santi
     const santiDesk = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 1.35), matWood);
     santiDesk.position.set(0, 0.8, 0.2);
     santiDesk.castShadow = true;
@@ -451,187 +450,4 @@
     officeGroup.add(santiDeskBase);
     clickableMeshes.push(santiDeskBase);
 
-    const santiMon1 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.48, 0.05), matScreen);
-    santiMon1.position.set(-0.48, 1.18, 0.45);
-    officeGroup.add(santiMon1);
-    const santiMon2 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.48, 0.05), matScreen);
-    santiMon2.position.set(0.48, 1.18, 0.45);
-    officeGroup.add(santiMon2);
-
-    const santiChair = createChair(0x7a1626);
-    santiChair.position.set(0, 0, -0.78);
-    officeGroup.add(santiChair);
-
-    const santiRobot = createRobot(0xf43f5e, true);
-    santiRobot.position.set(0, 0, -0.75);
-    officeGroup.add(santiRobot);
-
-    scene.add(officeGroup);
-
-    // Función para crear una isla de trabajo con monitores y robots
-    function addWorkIsland(station, x, z, rotY = 0) {
-      const g = new THREE.Group();
-      g.position.set(x, 0.12, z);
-      g.rotation.y = rotY;
-
-      const rug = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.03, 3.6), matRugLight);
-      rug.position.y = 0.015;
-      rug.receiveShadow = true;
-      g.add(rug);
-
-      const desk = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.1, 1.8), matDeskWhite);
-      desk.position.y = 0.78;
-      desk.castShadow = true;
-      desk.userData = station;
-      g.add(desk);
-      clickableMeshes.push(desk);
-
-      const legs = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.72, 1.4), matDarkFrame);
-      legs.position.y = 0.36;
-      legs.userData = station;
-      g.add(legs);
-      clickableMeshes.push(legs);
-
-      const divider = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.42, 0.06), matVinotinto);
-      divider.position.y = 1.04;
-      g.add(divider);
-
-      [-1.05, 1.05].forEach(px => {
-        const m1 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.4, 0.04), matScreen);
-        m1.position.set(px, 1.12, 0.25);
-        g.add(m1);
-        const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.4, 0.04), matScreen);
-        m2.position.set(px, 1.12, -0.25);
-        g.add(m2);
-
-        const chA = createChair(0x334155);
-        chA.position.set(px, 0, -1.15);
-        g.add(chA);
-        const robA = createRobot(0x38bdf8, false);
-        robA.position.set(px, 0, -1.1);
-        g.add(robA);
-
-        const chB = createChair(0x334155);
-        chB.position.set(px, 0, 1.15);
-        chB.rotation.y = Math.PI;
-        g.add(chB);
-        const robB = createRobot(0x38bdf8, false);
-        robB.position.set(px, 0, 1.1);
-        robB.rotation.y = Math.PI;
-        g.add(robB);
-      });
-
-      scene.add(g);
-    }
-
-    // Islas de los departamentos AG-01, AG-02, AG-03 y AG-04
-    addWorkIsland(stationsData[1], -6.5, -3.5, Math.PI / 2);
-    addWorkIsland(stationsData[2], 4.8, 3.2, 0);
-    addWorkIsland(stationsData[3], -4.2, 4.2, 0);
-    addWorkIsland(stationsData[4], -1.8, -6.4, 0);
-
-    // Plantas decorativas
-    addPlant(-9.6, -7.6, 1.15);
-    addPlant(-9.6, 7.2, 1.1);
-    addPlant(9.6, -7.6, 1.0);
-    addPlant(9.6, 7.2, 1.15);
-
-    // Etiquetas HTML flotantes
-    stationsData.forEach(st => {
-      const label = document.createElement('div');
-      label.className = 'station-label' + (st.isCore ? ' core' : '');
-      label.innerHTML = `<div class="code">${st.id}</div><div class="name">${st.name}</div>`;
-      document.body.appendChild(label);
-      labelElements.push({
-        el: label,
-        pos: new THREE.Vector3(st.pos[0], st.isCore ? 3.5 : 2.35, st.pos[2])
-      });
-    });
-
-    // Interacción
-    let camGoal = null, targetGoal = null;
-    function focusOnStation(st) {
-      document.getElementById('cardCode').textContent = st.id;
-      document.getElementById('cardTitle').textContent = st.name;
-      document.getElementById('cardDesc').textContent = st.desc;
-      document.getElementById('infoCard').classList.add('visible');
-      camGoal = new THREE.Vector3(st.pos[0] + 6, 7.5, st.pos[2] + 7);
-      targetGoal = new THREE.Vector3(st.pos[0], 1.0, st.pos[2]);
-    }
-
-    document.getElementById('btnReset').addEventListener('click', () => {
-      document.getElementById('infoCard').classList.remove('visible');
-      camGoal = defaultCamPos.clone();
-      targetGoal = defaultTarget.clone();
-    });
-    document.getElementById('btnCloseCard').addEventListener('click', () => {
-      document.getElementById('infoCard').classList.remove('visible');
-    });
-
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
-    window.addEventListener('mousemove', (e) => {
-      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(mouse, camera);
-      const hits = raycaster.intersectObjects(clickableMeshes, false);
-      document.body.style.cursor = hits.length > 0 ? 'pointer' : 'default';
-    });
-    window.addEventListener('click', (e) => {
-      if (e.target.closest('.topbar') || e.target.closest('.info-card')) return;
-      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(mouse, camera);
-      const hits = raycaster.intersectObjects(clickableMeshes, false);
-      if (hits.length > 0 && hits[0].object.userData.id) {
-        focusOnStation(hits[0].object.userData);
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // Animación
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-
-      robots.forEach(r => {
-        const { headGroup, armL, armR, phase } = r.userData;
-        armL.rotation.x = Math.sin(t * 7.5 + phase) * 0.14;
-        armR.rotation.x = Math.sin(t * 7.5 + phase + Math.PI) * 0.14;
-        headGroup.rotation.y = Math.sin(t * 1.1 + phase) * 0.22;
-        headGroup.rotation.x = 0.08 + Math.sin(t * 2.0 + phase) * 0.04;
-      });
-
-      if (camGoal && targetGoal) {
-        camera.position.lerp(camGoal, 0.06);
-        controls.target.lerp(targetGoal, 0.06);
-        if (camera.position.distanceTo(camGoal) < 0.08) {
-          camGoal = null;
-          targetGoal = null;
-        }
-      }
-
-      controls.update();
-      renderer.render(scene, camera);
-
-      labelElements.forEach(item => {
-        const projected = item.pos.clone().project(camera);
-        if (projected.z < 1) {
-          item.el.style.left = `${(projected.x * 0.5 + 0.5) * window.innerWidth}px`;
-          item.el.style.top = `${(-projected.y * 0.5 + 0.5) * window.innerHeight}px`;
-          item.el.style.opacity = '1';
-        } else {
-          item.el.style.opacity = '0';
-        }
-      });
-    }
-    animate();
-  </script>
-</body>
-</html>
+    const santiMon1 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.48, 0.05), matScreen
