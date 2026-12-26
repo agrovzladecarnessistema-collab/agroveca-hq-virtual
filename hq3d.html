@@ -6,7 +6,7 @@
   <title>AGROVECA HQ Virtual 3D</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: #141b2d; color: #f1f5f9; overflow: hidden; }
+    body { background: #1e293b; color: #f8fafc; overflow: hidden; }
     #canvas-container { width: 100vw; height: 100vh; display: block; }
 
     /* Barra superior */
@@ -17,19 +17,19 @@
     }
     .brand {
       pointer-events: auto;
-      background: rgba(18, 25, 42, 0.85);
-      border: 1px solid rgba(184, 41, 61, 0.7);
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.55);
       backdrop-filter: blur(12px);
       padding: 10px 18px; border-radius: 12px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.35);
     }
-    .brand h1 { font-size: 16px; letter-spacing: 1px; color: #fff; font-weight: 700; }
+    .brand h1 { font-size: 16px; letter-spacing: 0.8px; color: #fff; font-weight: 700; }
     .brand p { font-size: 11px; color: #38bdf8; margin-top: 2px; letter-spacing: 0.5px; }
 
     .actions { display: flex; gap: 10px; pointer-events: auto; }
     .btn {
-      background: rgba(24, 34, 56, 0.9);
-      color: #f8fafc; border: 1px solid rgba(56, 189, 248, 0.5);
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc; border: 1px solid rgba(56, 189, 248, 0.55);
       padding: 9px 14px; border-radius: 10px; cursor: pointer;
       font-size: 12px; font-weight: 600; transition: all 0.2s;
       text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
@@ -43,21 +43,21 @@
       position: fixed; pointer-events: none; z-index: 10;
       transform: translate(-50%, -100%);
       background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(56, 189, 248, 0.65);
-      padding: 5px 10px; border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.7);
+      padding: 4px 10px; border-radius: 8px;
       white-space: nowrap; text-align: center;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.35);
       transition: opacity 0.2s;
     }
-    .station-label.core { border-color: #f43f5e; background: rgba(65, 14, 24, 0.92); }
-    .station-label .code { font-size: 10px; font-weight: 800; color: #38bdf8; letter-spacing: 0.8px; }
+    .station-label.core { border-color: #f43f5e; background: rgba(76, 12, 26, 0.94); }
+    .station-label .code { font-size: 10px; font-weight: 800; color: #38bdf8; letter-spacing: 0.7px; }
     .station-label.core .code { color: #fda4af; }
-    .station-label .name { font-size: 12px; font-weight: 600; color: #f8fafc; }
+    .station-label .name { font-size: 11px; font-weight: 600; color: #f8fafc; }
 
     /* Panel lateral */
     .info-card {
       position: fixed; right: 20px; bottom: 20px; width: 320px;
-      background: rgba(18, 25, 42, 0.92);
+      background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(184, 41, 61, 0.75);
       border-radius: 16px; padding: 20px;
       backdrop-filter: blur(14px);
@@ -82,9 +82,9 @@
 
     .hint {
       position: fixed; bottom: 18px; left: 20px;
-      font-size: 11px; color: #cbd5e1;
+      font-size: 11px; color: #e2e8f0;
       background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.3);
+      border: 1px solid rgba(148, 163, 184, 0.35);
       padding: 6px 12px; border-radius: 8px;
       pointer-events: none; z-index: 15;
     }
@@ -104,21 +104,21 @@
   <div class="topbar">
     <div class="brand">
       <h1>AGROVECA HQ VIRTUAL 3D</h1>
-      <p>CENTRO DE OPERACIONES · ARQUITECTURA &amp; CONTROL</p>
+      <p>MAQUETA ARQUITECTÓNICA · CENTRO DE OPERACIONES</p>
     </div>
     <div class="actions">
-      <button class="btn" id="btnReset">Vista General</button>
+      <button class="btn" id="btnReset">Vista Isométrica</button>
       <a class="btn btn-primary" href="index.html">Volver a Vista 2D</a>
     </div>
   </div>
 
-  <div class="hint">Clic izquierdo: Rotar · Rueda: Zoom · Clic derecho: Mover · Clic en sala: Inspeccionar</div>
+  <div class="hint">Clic izquierdo: Rotar · Rueda: Zoom · Clic derecho: Mover · Clic en zona: Inspeccionar</div>
 
   <div class="info-card" id="infoCard">
     <button class="close-btn" id="btnCloseCard">&times;</button>
     <span class="badge" id="cardCode">AG-00</span>
     <h2 id="cardTitle">Gerencia Principal</h2>
-    <p id="cardDesc">Núcleo central coordinado por Santi.</p>
+    <p id="cardDesc">Oficina de cristal coordinada por Santi.</p>
     <a class="btn btn-primary" href="index.html" style="width:100%; justify-content:center;">Abrir consola en HQ 2D</a>
   </div>
 
@@ -129,39 +129,39 @@
     const stationsData = [
       {
         id: 'AG-00', name: 'Santi · Gerencia Central',
-        desc: 'Torre de mando principal. Coordina las operaciones, resume el estado diario y asiste a dirección en tiempo real.',
-        pos: [0, 0.5, 0], radius: 3.1, color: 0x7a1626, accent: 0xf43f5e, isCore: true
+        desc: 'Oficina privada de vidrio. Coordina las operaciones, resume el estado diario y asiste a dirección en tiempo real.',
+        pos: [6.8, 0, -5.8], isCore: true
       },
       {
         id: 'AG-01', name: 'Auditoría y Control',
-        desc: 'Auditor diario encargado de revisar conciliaciones, saldos, consistencia y alertas operativas.',
-        pos: [-8.5, 0, -5.0], radius: 2.3, color: 0x334155, accent: 0x38bdf8, isCore: false
+        desc: 'Revisión de conciliaciones bancarias, saldos, consistencia y alertas operativas diarias.',
+        pos: [-6.5, 0, -4.5], isCore: false
       },
       {
         id: 'AG-02', name: 'Comercial y Marketing',
         desc: 'Dirección B2B, campañas digitales, banco de contenido y posicionamiento de marca AGROVECA.',
-        pos: [8.5, 0, -5.0], radius: 2.3, color: 0x334155, accent: 0x38bdf8, isCore: false
+        pos: [4.2, 0, 2.2], isCore: false
       },
       {
         id: 'AG-03', name: 'Cobranza y Admin.',
         desc: 'Control de cartera, seguimiento de cuentas por cobrar y pagar, y gestión administrativa.',
-        pos: [-8.5, 0, 5.8], radius: 2.3, color: 0x334155, accent: 0x38bdf8, isCore: false
+        pos: [-4.8, 0, 3.8], isCore: false
       },
       {
         id: 'AG-04', name: 'Planta y Calidad',
         desc: 'Supervisión de rendimiento, empaque al vacío, control de temperatura y estándares de producción.',
-        pos: [8.5, 0, 5.8], radius: 2.3, color: 0x334155, accent: 0x38bdf8, isCore: false
+        pos: [0.5, 0, -5.5], isCore: false
       }
     ];
 
-    // Escena más luminosa y arquitectónica
+    // Escena luminosa tipo estudio arquitectónico
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1b2436);
-    scene.fog = new THREE.Fog(0x1b2436, 38, 75);
+    scene.background = new THREE.Color(0x223047);
+    scene.fog = new THREE.Fog(0x223047, 45, 95);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
-    const defaultCamPos = new THREE.Vector3(0, 14.5, 24.5);
-    const defaultTarget = new THREE.Vector3(0, 1.5, -1);
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 180);
+    const defaultCamPos = new THREE.Vector3(21, 18, 22);
+    const defaultTarget = new THREE.Vector3(0, 1.2, -0.5);
     camera.position.copy(defaultCamPos);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -170,466 +170,255 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.18;
     document.getElementById('canvas-container').appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2.05;
-    controls.minDistance = 6;
-    controls.maxDistance = 38;
+    controls.maxPolarAngle = Math.PI / 2.08;
+    controls.minDistance = 8;
+    controls.maxDistance = 46;
     controls.target.copy(defaultTarget);
 
-    // Iluminación de centro de operaciones moderno
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
-    const hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x334155, 1.1);
-    scene.add(hemiLight);
+    // Iluminación blanca y natural
+    scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x475569, 0.95));
 
-    const mainLight = new THREE.DirectionalLight(0xffffff, 1.6);
-    mainLight.position.set(14, 24, 16);
-    mainLight.castShadow = true;
-    mainLight.shadow.mapSize.width = 2048;
-    mainLight.shadow.mapSize.height = 2048;
-    const d = 22;
-    mainLight.shadow.camera.left = -d;
-    mainLight.shadow.camera.right = d;
-    mainLight.shadow.camera.top = d;
-    mainLight.shadow.camera.bottom = -d;
-    scene.add(mainLight);
+    const sun = new THREE.DirectionalLight(0xfffaf0, 1.45);
+    sun.position.set(18, 28, 16);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 2048;
+    sun.shadow.mapSize.height = 2048;
+    const d = 18;
+    sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+    scene.add(sun);
 
-    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.85);
-    fillLight.position.set(-16, 12, 10);
-    scene.add(fillLight);
+    const cyanFill = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+    cyanFill.position.set(-16, 12, -12);
+    scene.add(cyanFill);
 
-    // Materiales arquitectónicos
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x3a4556, roughness: 0.45, metalness: 0.25 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x2a3444, roughness: 0.65, metalness: 0.1 });
-    const columnMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.5 });
-    const vinotintoMat = new THREE.MeshStandardMaterial({ color: 0x7a1626, roughness: 0.35, metalness: 0.35 });
-    const deskTopMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.45 });
-    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.7 });
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xbae6fd, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.1, side: THREE.DoubleSide
+    // Materiales claros y elegantes
+    const matSlab = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.25 });
+    const matFloor = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.55, metalness: 0.05 });
+    const matWall = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7, metalness: 0.02 });
+    const matWood = new THREE.MeshStandardMaterial({ color: 0xd6b48c, roughness: 0.55, metalness: 0.02 });
+    const matDeskWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.05 });
+    const matDarkFrame = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.55 });
+    const matVinotinto = new THREE.MeshStandardMaterial({ color: 0x7a1626, roughness: 0.35, metalness: 0.2 });
+    const matRugDark = new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.9 });
+    const matRugLight = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+    const matCyanLed = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const matScreen = new THREE.MeshStandardMaterial({
+      color: 0x0ea5e9, emissive: 0x38bdf8, emissiveIntensity: 0.75, roughness: 0.15
+    });
+    const matGlass = new THREE.MeshPhysicalMaterial({
+      color: 0xbae6fd, transparent: true, opacity: 0.22, roughness: 0.08, side: THREE.DoubleSide
     });
 
-    // Piso principal de la oficina (concreto pulido)
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(36, 0.4, 28), floorMat);
-    floor.position.y = -0.2;
+    // Base tipo maqueta arquitectónica (cutaway)
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(22.4, 2.2, 18.4), matSlab);
+    plinth.position.y = -1.1;
+    plinth.receiveShadow = true;
+    scene.add(plinth);
+
+    // Tira LED cian rodeando la base exterior
+    const baseLedFront = new THREE.Mesh(new THREE.BoxGeometry(22.5, 0.1, 0.08), matCyanLed);
+    baseLedFront.position.set(0, -0.35, 9.2);
+    scene.add(baseLedFront);
+    const baseLedRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 18.5), matCyanLed);
+    baseLedRight.position.set(11.2, -0.35, 0);
+    scene.add(baseLedRight);
+
+    // Piso claro de la oficina
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(22, 0.12, 18), matFloor);
+    floor.position.y = 0.06;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(34, 34, 0x64748b, 0x475569);
-    grid.position.y = 0.02;
-    grid.material.opacity = 0.28;
-    grid.material.transparent = true;
-    scene.add(grid);
-
-    // Pared trasera principal con franja vinotinto
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(36, 9, 0.5), wallMat);
-    backWall.position.set(0, 4.5, -13.75);
+    // 2 Paredes traseras en L (estilo cutaway isométrico)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(22, 6.2, 0.35), matWall);
+    backWall.position.set(0, 3.1, -8.85);
     backWall.receiveShadow = true;
+    backWall.castShadow = true;
     scene.add(backWall);
 
-    const trimStrip = new THREE.Mesh(new THREE.BoxGeometry(36, 0.35, 0.6), vinotintoMat);
-    trimStrip.position.set(0, 8.6, -13.72);
-    scene.add(trimStrip);
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 6.2, 18), matWall);
+    leftWall.position.set(-10.85, 3.1, 0);
+    leftWall.receiveShadow = true;
+    leftWall.castShadow = true;
+    scene.add(leftWall);
 
-    const baseBoard = new THREE.Mesh(new THREE.BoxGeometry(36, 0.45, 0.6), vinotintoMat);
-    baseBoard.position.set(0, 0.22, -13.72);
-    scene.add(baseBoard);
+    // Borde superior luminoso LED cian
+    const topLedBack = new THREE.Mesh(new THREE.BoxGeometry(22.1, 0.12, 0.12), matCyanLed);
+    topLedBack.position.set(0, 6.18, -8.65);
+    scene.add(topLedBack);
+    const topLedLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 18.1), matCyanLed);
+    topLedLeft.position.set(-10.65, 6.18, 0);
+    scene.add(topLedLeft);
 
-    // Paredes laterales tipo ventanal panorámico
-    [-17.75, 17.75].forEach(xPos => {
-      const lowWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.4, 28), wallMat);
-      lowWall.position.set(xPos, 0.7, 0);
-      scene.add(lowWall);
+    // Franja vinotinto en zócalo trasero
+    const trimBack = new THREE.Mesh(new THREE.BoxGeometry(21.6, 0.28, 0.08), matVinotinto);
+    trimBack.position.set(0, 0.24, -8.64);
+    scene.add(trimBack);
 
-      const glassSide = new THREE.Mesh(new THREE.PlaneGeometry(27.2, 6.8), glassMat);
-      glassSide.rotation.y = Math.PI / 2;
-      glassSide.position.set(xPos, 4.8, 0);
-      scene.add(glassSide);
-
-      const topBeam = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 28), vinotintoMat);
-      topBeam.position.set(xPos, 8.5, 0);
-      scene.add(topBeam);
-    });
-
-    // Columnas estructurales con tira LED vertical
-    const colPositions = [
-      [-17.4, -13.3], [-6, -13.3], [6, -13.3], [17.4, -13.3],
-      [-17.4, 0], [17.4, 0], [-17.4, 13.3], [17.4, 13.3]
-    ];
-    colPositions.forEach(([x, z]) => {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(0.85, 9, 0.85), columnMat);
-      col.position.set(x, 4.5, z);
-      col.castShadow = true;
-      col.receiveShadow = true;
-      scene.add(col);
-
-      const led = new THREE.Mesh(
-        new THREE.BoxGeometry(0.12, 7.6, 0.12),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-      );
-      led.position.set(x + (x < 0 ? 0.43 : -0.43), 4.5, z + (z < 0 ? 0.43 : -0.43));
-      scene.add(led);
-    });
-
-    // Video Wall central en la pared trasera (AGROVECA · HQ VIRTUAL)
-    const wallCanvas = document.createElement('canvas');
-    wallCanvas.width = 1024;
-    wallCanvas.height = 384;
-    const ctx = wallCanvas.getContext('2d');
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, 1024, 384);
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(10, 10, 1004, 364);
-    ctx.fillStyle = '#7a1626';
-    ctx.fillRect(30, 30, 964, 80);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 46px Segoe UI, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('AGROVECA · HQ VIRTUAL', 512, 86);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 26px Segoe UI, sans-serif';
-    ctx.fillText('CENTRO DE OPERACIONES & CONTROL', 512, 165);
-    const barColors = ['#f43f5e', '#38bdf8', '#22c55e', '#38bdf8', '#f43f5e', '#38bdf8', '#eab308'];
-    for (let i = 0; i < 12; i++) {
-      const h = 40 + Math.sin(i * 0.9) * 55 + 60;
-      ctx.fillStyle = barColors[i % barColors.length];
-      ctx.fillRect(140 + i * 64, 330 - h, 42, h);
+    // Pantalla panorámica de datos (Dashboard) en la pared izquierda
+    const dashCanvas = document.createElement('canvas');
+    dashCanvas.width = 768; dashCanvas.height = 256;
+    const ctx = dashCanvas.getContext('2d');
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 768, 256);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5; ctx.strokeRect(8, 8, 752, 240);
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 28px Segoe UI, sans-serif';
+    ctx.fillText('AGROVECA · METRICAS EN VIVO', 28, 46);
+    for (let i = 0; i < 10; i++) {
+      const h = 45 + Math.sin(i * 0.8) * 35 + 45;
+      ctx.fillStyle = i % 3 === 0 ? '#f43f5e' : '#38bdf8';
+      ctx.fillRect(36 + i * 68, 220 - h, 42, h);
     }
-    const wallTex = new THREE.CanvasTexture(wallCanvas);
-    const videoWall = new THREE.Mesh(
-      new THREE.BoxGeometry(11.2, 4.2, 0.25),
-      new THREE.MeshBasicMaterial({ map: wallTex })
+    const dashTex = new THREE.CanvasTexture(dashCanvas);
+    const wallScreenLeft = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 2.5, 7.6),
+      new THREE.MeshBasicMaterial({ map: dashTex })
     );
-    videoWall.position.set(0, 5.1, -13.35);
-    scene.add(videoWall);
+    wallScreenLeft.position.set(-10.58, 3.6, -2.5);
+    scene.add(wallScreenLeft);
 
-    // Racks de servidores con LEDs animados
-    const serverLeds = [];
-    const rackXPositions = [-13.5, -11.6, 11.6, 13.5];
-    rackXPositions.forEach(rx => {
-      const rack = new THREE.Mesh(new THREE.BoxGeometry(1.4, 4.4, 1.3), darkMetalMat);
-      rack.position.set(rx, 2.2, -12.6);
-      rack.castShadow = true;
-      rack.receiveShadow = true;
-      scene.add(rack);
+    // Pantalla central en pared trasera + rótulo AGROVECA
+    const wallScreenBack = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 2.2, 0.16),
+      new THREE.MeshBasicMaterial({ map: dashTex })
+    );
+    wallScreenBack.position.set(-1.5, 3.6, -8.58);
+    scene.add(wallScreenBack);
 
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.12, 1.36), vinotintoMat);
-      frame.position.set(rx, 4.46, -12.6);
-      scene.add(frame);
-
-      for (let row = 0; row < 6; row++) {
-        for (let c = 0; c < 3; c++) {
-          const isRed = (row + c) % 4 === 0;
-          const led = new THREE.Mesh(
-            new THREE.BoxGeometry(0.18, 0.08, 0.04),
-            new THREE.MeshBasicMaterial({ color: isRed ? 0xf43f5e : 0x38bdf8 })
-          );
-          led.position.set(rx - 0.35 + c * 0.35, 0.8 + row * 0.62, -11.93);
-          scene.add(led);
-          serverLeds.push({ mesh: led, phase: Math.random() * Math.PI * 2 });
-        }
+    // Helper: Planta decorativa
+    function addPlant(x, z, scale = 1) {
+      const p = new THREE.Group();
+      p.position.set(x, 0.12, z);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * scale, 0.24 * scale, 0.55 * scale, 14), matDarkFrame);
+      pot.position.y = 0.28 * scale;
+      pot.castShadow = true;
+      p.add(pot);
+      const foliageMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 });
+      for (let i = 0; i < 5; i++) {
+        const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28 * scale, 0), foliageMat);
+        leaf.position.set(
+          Math.cos(i * 1.25) * 0.22 * scale,
+          (0.8 + (i % 2) * 0.22) * scale,
+          Math.sin(i * 1.25) * 0.22 * scale
+        );
+        leaf.castShadow = true;
+        p.add(leaf);
       }
-    });
-
-    // Función para crear una silla ejecutiva 3D
-    function createChair(colorHex) {
-      const chair = new THREE.Group();
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.58), darkMetalMat);
-      seat.position.y = 0.5;
-      seat.castShadow = true;
-      chair.add(seat);
-
-      const back = new THREE.Mesh(
-        new THREE.BoxGeometry(0.58, 0.72, 0.1),
-        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45, metalness: 0.25 })
-      );
-      back.position.set(0, 0.88, -0.25);
-      back.castShadow = true;
-      chair.add(back);
-
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 10), columnMat);
-      pole.position.y = 0.25;
-      chair.add(pole);
-
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.06, 12), columnMat);
-      base.position.y = 0.05;
-      chair.add(base);
-      return chair;
+      scene.add(p);
     }
 
-    // Función para crear un robot asistente trabajando
-    function createRobot(accentHex, isCore) {
-      const robot = new THREE.Group();
+    // Helper: Silla ejecutiva
+    function createChair(colorHex = 0x334155) {
+      const c = new THREE.Group();
+      const matC = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.52), matC);
+      seat.position.y = 0.45; seat.castShadow = true; c.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.62, 0.08), matC);
+      back.position.set(0, 0.78, -0.22); back.castShadow = true; c.add(back);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4, 8), matDarkFrame);
+      pole.position.y = 0.22; c.add(pole);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.05, 12), matDarkFrame);
+      base.position.y = 0.04; c.add(base);
+      return c;
+    }
+
+    // Helper: Robot asistente animado
+    const robots = [];
+    function createRobot(accentHex, isCore = false) {
+      const r = new THREE.Group();
       const bodyMat = new THREE.MeshStandardMaterial({
-        color: isCore ? 0x7a1626 : 0x94a3b8,
-        roughness: 0.3,
-        metalness: 0.65
+        color: isCore ? 0x7a1626 : 0xf1f5f9,
+        roughness: 0.3, metalness: 0.45
       });
-      const jointMat = new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        roughness: 0.4,
-        metalness: 0.7
-      });
+      const jointMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.6 });
       const glowMat = new THREE.MeshStandardMaterial({
-        color: accentHex,
-        emissive: accentHex,
-        emissiveIntensity: 1.4
+        color: accentHex, emissive: accentHex, emissiveIntensity: 1.3
       });
 
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.3), bodyMat);
-      torso.position.set(0, 0.84, 0);
-      torso.castShadow = true;
-      robot.add(torso);
-
-      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 16), glowMat);
-      chest.rotation.x = Math.PI / 2;
-      chest.position.set(0, 0.9, 0.16);
-      robot.add(chest);
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.26), bodyMat);
+      torso.position.set(0, 0.76, 0); torso.castShadow = true; r.add(torso);
 
       const headGroup = new THREE.Group();
-      headGroup.position.set(0, 1.28, 0);
-
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.32), bodyMat);
-      head.castShadow = true;
-      headGroup.add(head);
-
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.09, 0.04), glowMat);
-      visor.position.set(0, 0.02, 0.16);
-      headGroup.add(visor);
-
-      const antPole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.18, 8), jointMat);
-      antPole.position.set(0, 0.23, 0);
-      headGroup.add(antPole);
-
-      const antTip = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), glowMat);
-      antTip.position.set(0, 0.33, 0);
-      headGroup.add(antTip);
-
-      robot.add(headGroup);
+      headGroup.position.set(0, 1.15, 0);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.25, 0.28), bodyMat);
+      head.castShadow = true; headGroup.add(head);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.04), glowMat);
+      visor.position.set(0, 0.02, 0.14); headGroup.add(visor);
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 8), jointMat);
+      ant.position.set(0, 0.2, 0); headGroup.add(ant);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), glowMat);
+      tip.position.set(0, 0.29, 0); headGroup.add(tip);
+      r.add(headGroup);
 
       const armL = new THREE.Group();
-      armL.position.set(-0.3, 1.0, 0.04);
-      const armLMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.44), jointMat);
-      armLMesh.position.set(0, -0.04, 0.22);
-      armL.add(armLMesh);
-      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), bodyMat);
-      handL.position.set(0, -0.04, 0.45);
-      armL.add(handL);
-      robot.add(armL);
+      armL.position.set(-0.27, 0.9, 0.04);
+      const al = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.4), jointMat);
+      al.position.set(0, -0.04, 0.2); armL.add(al);
+      r.add(armL);
 
       const armR = new THREE.Group();
-      armR.position.set(0.3, 1.0, 0.04);
-      const armRMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.44), jointMat);
-      armRMesh.position.set(0, -0.04, 0.22);
-      armR.add(armRMesh);
-      const handR = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), bodyMat);
-      handR.position.set(0, -0.04, 0.45);
-      armR.add(handR);
-      robot.add(armR);
+      armR.position.set(0.27, 0.9, 0.04);
+      const ar = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.4), jointMat);
+      ar.position.set(0, -0.04, 0.2); armR.add(ar);
+      r.add(armR);
 
-      robot.userData = { headGroup, armL, armR, phase: Math.random() * Math.PI * 2 };
-      return robot;
+      r.userData = { headGroup, armL, armR, phase: Math.random() * Math.PI * 2 };
+      robots.push(r);
+      return r;
     }
 
-    const robots = [];
+    // ZONA CENTRAL: Mesa redonda de reuniones + lámpara circular
+    const meetRug = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.04, 36), matRugDark);
+    meetRug.position.set(-0.5, 0.14, -2.2);
+    meetRug.receiveShadow = true;
+    scene.add(meetRug);
 
-    // Construcción de las 5 estaciones
+    const meetTable = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.1, 28), matWood);
+    meetTable.scale.set(1.35, 1, 0.8);
+    meetTable.position.set(-0.5, 0.82, -2.2);
+    meetTable.castShadow = true;
+    scene.add(meetTable);
+
+    const meetLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.45, 0.72, 16), matDarkFrame);
+    meetLeg.position.set(-0.5, 0.46, -2.2);
+    scene.add(meetLeg);
+
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const mc = createChair(0x475569);
+      mc.position.set(-0.5 + Math.cos(a) * 2.25, 0.14, -2.2 + Math.sin(a) * 1.45);
+      mc.lookAt(-0.5, 0.14, -2.2);
+      scene.add(mc);
+    }
+
+    // Lámpara circular colgante moderna
+    const lampRing = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.055, 12, 48), matDarkFrame);
+    lampRing.rotation.x = Math.PI / 2;
+    lampRing.position.set(-0.5, 4.9, -2.2);
+    scene.add(lampRing);
+    const lampGlow = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.025, 12, 48), matCyanLed);
+    lampGlow.rotation.x = Math.PI / 2;
+    lampGlow.position.set(-0.5, 4.86, -2.2);
+    scene.add(lampGlow);
+
+    // OFICINA PRIVADA DE CRISTAL: AG-00 Santi (esquina derecha)
     const clickableMeshes = [];
     const labelElements = [];
-    let holoGroup = null;
 
-    stationsData.forEach(st => {
-      const group = new THREE.Group();
-      group.position.set(st.pos[0], 0, st.pos[2]);
+    const officeGroup = new THREE.Group();
+    officeGroup.position.set(6.8, 0.12, -5.2);
 
-      const baseHeight = st.isCore ? 0.5 : 0.2;
-      const base = new THREE.Mesh(
-        new THREE.CylinderGeometry(st.radius, st.radius + 0.25, baseHeight, 36),
-        new THREE.MeshStandardMaterial({ color: st.color, roughness: 0.35, metalness: 0.45 })
-      );
-      base.position.y = baseHeight / 2;
-      base.receiveShadow = true;
-      base.castShadow = true;
-      base.userData = st;
-      group.add(base);
-      clickableMeshes.push(base);
+    const officeGlassFront = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.6), matGlass);
+    officeGlassFront.position.set(0, 2.3, 3.2);
+    officeGroup.add(officeGlassFront);
 
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(st.radius + 0.04, 0.05, 16, 64),
-        new THREE.MeshBasicMaterial({ color: st.accent })
-      );
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = baseHeight;
-      group.add(ring);
-
-      const deskY = baseHeight + 0.68;
-      const desk = new THREE.Mesh(
-        new THREE.CylinderGeometry(st.isCore ? 1.7 : 1.2, st.isCore ? 1.55 : 1.05, 0.12, 24, 1, false, -Math.PI * 0.65, Math.PI * 1.3),
-        deskTopMat
-      );
-      desk.position.y = deskY;
-      desk.castShadow = true;
-      desk.userData = st;
-      group.add(desk);
-      clickableMeshes.push(desk);
-
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.68, 16), darkMetalMat);
-      ped.position.y = baseHeight + 0.34;
-      ped.castShadow = true;
-      group.add(ped);
-
-      const chair = createChair(st.isCore ? 0x7a1626 : 0x334155);
-      chair.position.set(0, baseHeight, -1.05);
-      group.add(chair);
-
-      const robot = createRobot(st.accent, st.isCore);
-      robot.position.set(0, baseHeight, -1.0);
-      group.add(robot);
-      robots.push(robot);
-
-      const screenMat = new THREE.MeshStandardMaterial({
-        color: st.accent, emissive: st.accent, emissiveIntensity: 0.75, roughness: 0.15
-      });
-      const monitorCount = st.isCore ? 3 : 2;
-      for (let i = 0; i < monitorCount; i++) {
-        const angle = (i - (monitorCount - 1) / 2) * 0.48;
-        const mon = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.44, 0.05), screenMat);
-        const rad = st.isCore ? 1.15 : 0.78;
-        mon.position.set(Math.sin(angle) * rad, deskY + 0.34, Math.cos(angle) * rad * 0.6 - 0.12);
-        mon.rotation.y = -angle;
-        group.add(mon);
-      }
-
-      if (st.isCore) {
-        holoGroup = new THREE.Group();
-        holoGroup.position.set(0, baseHeight + 2.55, 0);
-
-        holoGroup.add(new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.55, 0),
-          new THREE.MeshBasicMaterial({ color: 0xf43f5e, wireframe: true })
-        ));
-        holoGroup.add(new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.28, 1),
-          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.5 })
-        ));
-        const orbit = new THREE.Mesh(
-          new THREE.TorusGeometry(0.95, 0.025, 12, 48),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-        );
-        orbit.rotation.x = Math.PI / 3;
-        holoGroup.add(orbit);
-        group.add(holoGroup);
-      }
-
-      scene.add(group);
-
-      const label = document.createElement('div');
-      label.className = 'station-label' + (st.isCore ? ' core' : '');
-      label.innerHTML = `<div class="code">${st.id}</div><div class="name">${st.name}</div>`;
-      document.body.appendChild(label);
-      labelElements.push({
-        el: label,
-        pos: new THREE.Vector3(st.pos[0], baseHeight + (st.isCore ? 3.8 : 2.3), st.pos[2])
-      });
-    });
-
-    // Interacción y cámara suave
-    let camGoal = null, targetGoal = null;
-    function focusOnStation(st) {
-      document.getElementById('cardCode').textContent = st.id;
-      document.getElementById('cardTitle').textContent = st.name;
-      document.getElementById('cardDesc').textContent = st.desc;
-      document.getElementById('infoCard').classList.add('visible');
-      camGoal = new THREE.Vector3(st.pos[0] + 4.2, st.pos[1] + 5.2, st.pos[2] + 8.0);
-      targetGoal = new THREE.Vector3(st.pos[0], st.pos[1] + 1.0, st.pos[2]);
-    }
-
-    document.getElementById('btnReset').addEventListener('click', () => {
-      document.getElementById('infoCard').classList.remove('visible');
-      camGoal = defaultCamPos.clone();
-      targetGoal = defaultTarget.clone();
-    });
-    document.getElementById('btnCloseCard').addEventListener('click', () => {
-      document.getElementById('infoCard').classList.remove('visible');
-    });
-
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
-    window.addEventListener('mousemove', (e) => {
-      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(mouse, camera);
-      const hits = raycaster.intersectObjects(clickableMeshes, false);
-      document.body.style.cursor = hits.length > 0 ? 'pointer' : 'default';
-    });
-    window.addEventListener('click', (e) => {
-      if (e.target.closest('.topbar') || e.target.closest('.info-card')) return;
-      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(mouse, camera);
-      const hits = raycaster.intersectObjects(clickableMeshes, false);
-      if (hits.length > 0 && hits[0].object.userData.id) {
-        focusOnStation(hits[0].object.userData);
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-
-      if (holoGroup) {
-        holoGroup.rotation.y = t * 0.7;
-        holoGroup.position.y = 3.05 + Math.sin(t * 2.0) * 0.1;
-      }
-
-      robots.forEach(r => {
-        const { headGroup, armL, armR, phase } = r.userData;
-        armL.rotation.x = Math.sin(t * 7.5 + phase) * 0.14;
-        armR.rotation.x = Math.sin(t * 7.5 + phase + Math.PI) * 0.14;
-        headGroup.rotation.y = Math.sin(t * 1.1 + phase) * 0.22;
-        headGroup.rotation.x = 0.08 + Math.sin(t * 2.0 + phase) * 0.04;
-      });
-
-      serverLeds.forEach(item => {
-        item.mesh.visible = Math.sin(t * 3.5 + item.phase) > -0.25;
-      });
-
-      if (camGoal && targetGoal) {
-        camera.position.lerp(camGoal, 0.06);
-        controls.target.lerp(targetGoal, 0.06);
-        if (camera.position.distanceTo(camGoal) < 0.08) {
-          camGoal = null;
-          targetGoal = null;
-        }
-      }
-
-      controls.update();
-      renderer.render(scene, camera);
-
-      labelElements.forEach(item => {
-        const projected = item.pos.clone().project(camera);
-        if (projected.z < 1) {
-          item.el.style.left = `${(projected.x * 0.5 + 0.5) * window.innerWidth}px`;
-          item.el.style.top = `${(-projected.y * 0.5 + 0.5) * window.innerHeight}px`;
-          item.el.style.opacity = '1';
-        } else {
-          item.el.style.opacity = '0';
-        }
-      });
-    }
-    animate();
-  </script>
-</body>
-</html>
+    const officeGlassLeft = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.6), matGlass);
+    officeGlassLeft.rotation.y = Math.PI / 2;
+    officeGlassLeft.position.set(-3.6, 2.
