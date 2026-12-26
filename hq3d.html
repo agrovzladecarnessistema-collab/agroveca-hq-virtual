@@ -1,248 +1,427 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AGROVECA HQ VIRTUAL 3D</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGROVECA HQ Virtual 3D</title>
   <style>
-    body {
-      margin: 0;
-      background: #070b14;
-      color: #e2e8f0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #070b14; color: #f1f5f9; overflow: hidden; }
+    #canvas-container { width: 100vw; height: 100vh; display: block; }
+
+    /* Barra superior */
+    .topbar {
+      position: fixed; top: 16px; left: 20px; right: 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none; z-index: 20;
     }
-    canvas {
-      display: block;
-    }
-    #ui {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      padding: 1rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      pointer-events: none;
-    }
-    #ui button {
-      pointer-events: all;
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px solid rgba(56, 189, 248, 0.2);
-      color: #e2e8f0;
-      padding: 0.5rem 1rem;
-      border-radius: 0.5rem;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    #ui button:hover {
-      background: rgba(56, 189, 248, 0.1);
-      border-color: rgba(56, 189, 248, 0.4);
-    }
-    #info-panel {
-      position: absolute;
-      right: 1rem;
-      top: 50%;
-      transform: translateY(-50%);
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(56, 189, 248, 0.2);
-      padding: 1.5rem;
-      border-radius: 1rem;
-      max-width: 300px;
+    .brand {
+      pointer-events: auto;
+      background: rgba(12, 18, 32, 0.78);
+      border: 1px solid rgba(184, 41, 61, 0.55);
       backdrop-filter: blur(12px);
-      display: none;
+      padding: 10px 18px; border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.45);
     }
-    #info-panel h3 {
-      margin: 0 0 1rem;
-      color: #38bdf8;
+    .brand h1 { font-size: 16px; letter-spacing: 1px; color: #fff; font-weight: 700; }
+    .brand p { font-size: 11px; color: #38bdf8; margin-top: 2px; letter-spacing: 0.5px; }
+
+    .actions { display: flex; gap: 10px; pointer-events: auto; }
+    .btn {
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0; border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 9px 14px; border-radius: 10px; cursor: pointer;
+      font-size: 12px; font-weight: 600; transition: all 0.2s;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      backdrop-filter: blur(10px);
     }
-    #info-panel p {
-      margin: 0.5rem 0;
-      font-size: 0.9rem;
-      color: #e2e8f0;
+    .btn:hover { background: #7a1626; border-color: #f43f5e; transform: translateY(-1px); }
+    .btn-primary { background: rgba(122, 22, 38, 0.9); border-color: #b8293d; }
+
+    /* Etiquetas flotantes sobre las salas */
+    .station-label {
+      position: fixed; pointer-events: none; z-index: 10;
+      transform: translate(-50%, -100%);
+      background: rgba(7, 11, 20, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 5px 10px; border-radius: 8px;
+      white-space: nowrap; text-align: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      transition: opacity 0.2s, border-color 0.2s;
     }
-    #info-panel button {
-      margin-top: 1rem;
-      width: 100%;
+    .station-label.core { border-color: #f43f5e; background: rgba(45, 10, 18, 0.88); }
+    .station-label .code { font-size: 10px; font-weight: 800; color: #38bdf8; letter-spacing: 0.8px; }
+    .station-label.core .code { color: #fb7185; }
+    .station-label .name { font-size: 12px; font-weight: 600; color: #f8fafc; }
+
+    /* Panel lateral al hacer clic en una sala */
+    .info-card {
+      position: fixed; right: 20px; bottom: 20px; width: 320px;
+      background: rgba(10, 15, 28, 0.88);
+      border: 1px solid rgba(184, 41, 61, 0.65);
+      border-radius: 16px; padding: 20px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.65);
+      z-index: 25;
+      transform: translateY(20px); opacity: 0; pointer-events: none;
+      transition: all 0.28s ease;
+    }
+    .info-card.visible { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    .info-card .badge {
+      display: inline-block; font-size: 10px; font-weight: 700;
+      padding: 3px 8px; border-radius: 6px;
+      background: #7a1626; color: #fff; margin-bottom: 8px; letter-spacing: 0.7px;
+    }
+    .info-card h2 { font-size: 18px; color: #fff; margin-bottom: 6px; }
+    .info-card p { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 16px; }
+    .info-card .card-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .close-btn {
+      position: absolute; top: 12px; right: 14px; background: none; border: none;
+      color: #94a3b8; font-size: 18px; cursor: pointer;
+    }
+    .close-btn:hover { color: #fff; }
+
+    /* Guía inferior */
+    .hint {
+      position: fixed; bottom: 18px; left: 20px;
+      font-size: 11px; color: #94a3b8;
+      background: rgba(7, 11, 20, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      padding: 6px 12px; border-radius: 8px;
+      pointer-events: none; z-index: 15;
     }
   </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
-  <div id="ui">
-    <h1>AGROVECA HQ VIRTUAL 3D</h1>
-    <div>
-      <button id="reset-camera">Vista General</button>
-      <button onclick="window.location.href='index.html'">Volver a Vista 2D</button>
+  <div id="canvas-container"></div>
+
+  <div class="topbar">
+    <div class="brand">
+      <h1>AGROVECA HQ VIRTUAL 3D</h1>
+      <p>CENTRO DE MANDO · TECNOLOGÍA &amp; CONTROL</p>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnReset">Vista General</button>
+      <a class="btn btn-primary" href="index.html">Volver a Vista 2D</a>
     </div>
   </div>
 
-  <div id="info-panel">
-    <h3 id="panel-title">Torre Central</h3>
-    <p id="panel-code">AG-00</p>
-    <p id="panel-description">Gerencia Principal (Santi)</p>
-    <button onclick="window.location.href='index.html'">Abrir consola en HQ 2D</button>
+  <div class="hint">Clic izquierdo: Rotar · Rueda: Zoom · Clic derecho: Mover · Clic en sala: Inspeccionar</div>
+
+  <div class="info-card" id="infoCard">
+    <button class="close-btn" id="btnCloseCard">&times;</button>
+    <span class="badge" id="cardCode">AG-00</span>
+    <h2 id="cardTitle">Gerencia Principal</h2>
+    <p id="cardDesc">Núcleo central coordinado por Santi. Supervisión general de operaciones, alertas y agentes.</p>
+    <div class="card-actions">
+      <a class="btn btn-primary" href="index.html" style="width:100%; justify-content:center;">Abrir consola en HQ 2D</a>
+    </div>
   </div>
 
   <script type="module">
-    import * as THREE from 'https://unpkg.com/three@0.158.0/build/three.module.js';
-    import { OrbitControls } from 'https://unpkg.com/three@0.158.0/examples/jsm/controls/OrbitControls.js';
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // Escena
+    const stationsData = [
+      {
+        id: 'AG-00', name: 'Santi · Gerencia Central',
+        desc: 'Torre de mando principal. Coordina las operaciones, resume el estado diario y asiste a dirección en tiempo real.',
+        pos: [0, 0.55, 0], radius: 3.1, color: 0xb8293d, accent: 0xfb7185, isCore: true
+      },
+      {
+        id: 'AG-01', name: 'Auditoría y Control',
+        desc: 'Auditor diario encargado de revisar conciliaciones, saldos, consistencia y alertas operativas.',
+        pos: [-8.5, 0, -6], radius: 2.3, color: 0x1e293b, accent: 0x38bdf8, isCore: false
+      },
+      {
+        id: 'AG-02', name: 'Comercial y Marketing',
+        desc: 'Dirección B2B, campañas digitales, banco de contenido y posicionamiento de marca AGROVECA.',
+        pos: [8.5, 0, -6], radius: 2.3, color: 0x1e293b, accent: 0x38bdf8, isCore: false
+      },
+      {
+        id: 'AG-03', name: 'Cobranza y Admin.',
+        desc: 'Control de cartera, seguimiento de cuentas por cobrar y pagar, y gestión administrativa.',
+        pos: [-8.5, 0, 6.5], radius: 2.3, color: 0x1e293b, accent: 0x38bdf8, isCore: false
+      },
+      {
+        id: 'AG-04', name: 'Planta y Calidad',
+        desc: 'Supervisión de rendimiento, empaque al vacío, control de temperatura y estándares de producción.',
+        pos: [8.5, 0, 6.5], radius: 2.3, color: 0x1e293b, accent: 0x38bdf8, isCore: false
+      }
+    ];
+
+    // Escena, Cámara y Renderizador
     const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b14);
+    scene.fog = new THREE.FogExp2(0x070b14, 0.022);
 
-    // Cámara
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(0, 10, 20);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+    const defaultCamPos = new THREE.Vector3(0, 16, 25);
+    const defaultTarget = new THREE.Vector3(0, 1, 0);
+    camera.position.copy(defaultCamPos);
 
-    // Renderer
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
-    document.body.appendChild(renderer.domElement);
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-    // Controles
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.minDistance = 5;
-    controls.maxDistance = 50;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2.08;
+    controls.minDistance = 6;
+    controls.maxDistance = 42;
+    controls.target.copy(defaultTarget);
 
-    // Iluminación
-    const ambientLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.5);
-    scene.add(ambientLight);
+    // Iluminación de estudio
+    const hemiLight = new THREE.HemisphereLight(0xcbe8ff, 0x1a0810, 0.7);
+    scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    dirLight.position.set(10, 20, 10);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.3);
+    dirLight.position.set(14, 24, 16);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 2048;
     dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 60;
+    const d = 20;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
     scene.add(dirLight);
 
-    // Piso
-    const floorGeometry = new THREE.PlaneGeometry(50, 50);
-    const floorMaterial = new THREE.MeshStandardMaterial({
-      color: 0x111111,
-      metalness: 0.9,
-      roughness: 0.1
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.8);
+    rimLight.position.set(-16, 10, -14);
+    scene.add(rimLight);
+
+    // Piso oscuro reflectante + cuadrícula tecnológica
+    const floorGeo = new THREE.PlaneGeometry(70, 70);
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x0b101d,
+      roughness: 0.25,
+      metalness: 0.72
     });
-    const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+    const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(50, 50, 0x38bdf8, 0x38bdf8);
-    grid.material.opacity = 0.1;
+    const grid = new THREE.GridHelper(50, 50, 0x7a1626, 0x162238);
+    grid.position.y = 0.01;
+    grid.material.opacity = 0.45;
     grid.material.transparent = true;
     scene.add(grid);
 
-    // Partículas
-    const particleCount = 1000;
-    const particles = new THREE.BufferGeometry();
-    const posArray = new Float32Array(particleCount * 3);
-    for(let i = 0; i < particleCount * 3; i++) {
-      posArray[i] = (Math.random() - 0.5) * 50;
-    }
-    particles.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-    const particleMaterial = new THREE.PointsMaterial({
-      color: 0x38bdf8,
-      size: 0.1,
+    // Materiales reutilizables
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x7dd3fc,
       transparent: true,
-      opacity: 0.5
+      opacity: 0.16,
+      roughness: 0.08,
+      metalness: 0.1,
+      transmission: 0.4,
+      side: THREE.DoubleSide
     });
-    const particleSystem = new THREE.Points(particles, particleMaterial);
-    scene.add(particleSystem);
+    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.8, roughness: 0.3 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.85, roughness: 0.25 });
 
-    // Estaciones
-    const stations = [
-      { id: 'AG-00', name: 'Torre Central', description: 'Gerencia Principal (Santi)', position: [0, 0.5, 0], color: 0x38bdf8 },
-      { id: 'AG-01', name: 'Auditoría y Control', description: 'Auditor Diario', position: [-8, 0, -8], color: 0xb8293d },
-      { id: 'AG-02', name: 'Comercial y Marketing', description: 'Director B2B y Redes', position: [8, 0, -8], color: 0xb8293d },
-      { id: 'AG-03', name: 'Cobranza y Admin.', description: 'Control de Cartera', position: [-8, 0, 8], color: 0xb8293d },
-      { id: 'AG-04', name: 'Planta y Calidad', description: 'Supervisor de Rendimiento', position: [8, 0, 8], color: 0xb8293d }
-    ];
+    const clickableMeshes = [];
+    const labelElements = [];
+    let holoGroup = null;
 
-    stations.forEach(station => {
-      // Base
-      const baseGeometry = new THREE.CylinderGeometry(2, 2, 0.2, 32);
-      const baseMaterial = new THREE.MeshStandardMaterial({
-        color: station.color,
-        metalness: 0.9,
-        roughness: 0.1
+    // Líneas de conexión de datos en el piso
+    stationsData.slice(1).forEach(st => {
+      const points = [
+        new THREE.Vector3(0, 0.04, 0),
+        new THREE.Vector3(st.pos[0], 0.04, st.pos[2])
+      ];
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0xb8293d, transparent: true, opacity: 0.6 });
+      scene.add(new THREE.Line(lineGeo, lineMat));
+    });
+
+    // Construcción de las 5 estaciones
+    stationsData.forEach(st => {
+      const group = new THREE.Group();
+      group.position.set(st.pos[0], 0, st.pos[2]);
+
+      // Plataforma base con borde luminoso
+      const baseHeight = st.isCore ? 0.55 : 0.22;
+      const baseGeo = new THREE.CylinderGeometry(st.radius, st.radius + 0.25, baseHeight, 32);
+      const baseMat = new THREE.MeshStandardMaterial({
+        color: st.isCore ? 0x260910 : 0x0f172a,
+        roughness: 0.3,
+        metalness: 0.8
       });
-      const base = new THREE.Mesh(baseGeometry, baseMaterial);
-      base.position.set(...station.position);
+      const base = new THREE.Mesh(baseGeo, baseMat);
+      base.position.y = baseHeight / 2;
       base.receiveShadow = true;
-      scene.add(base);
+      base.castShadow = true;
+      base.userData = st;
+      group.add(base);
+      clickableMeshes.push(base);
 
-      // Escritorio
-      const deskGeometry = new THREE.BoxGeometry(3, 0.1, 1.5);
-      const deskMaterial = new THREE.MeshStandardMaterial({
-        color: 0x222222,
-        metalness: 0.8,
-        roughness: 0.2
+      // Anillo neón en el borde
+      const ringGeo = new THREE.TorusGeometry(st.radius + 0.05, 0.045, 16, 64);
+      const ringMat = new THREE.MeshBasicMaterial({ color: st.accent });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = baseHeight;
+      group.add(ring);
+
+      // Escritorio semicircular / moderno
+      const deskY = baseHeight + 0.65;
+      const deskGeo = new THREE.CylinderGeometry(st.isCore ? 1.65 : 1.15, st.isCore ? 1.45 : 1.0, 0.1, 24, 1, false, -Math.PI * 0.65, Math.PI * 1.3);
+      const desk = new THREE.Mesh(deskGeo, darkMetalMat);
+      desk.position.y = deskY;
+      desk.castShadow = true;
+      desk.userData = st;
+      group.add(desk);
+      clickableMeshes.push(desk);
+
+      // Soporte del escritorio
+      const pedGeo = new THREE.CylinderGeometry(0.28, 0.38, 0.65, 16);
+      const ped = new THREE.Mesh(pedGeo, steelMat);
+      ped.position.y = baseHeight + 0.32;
+      ped.castShadow = true;
+      group.add(ped);
+
+      // Monitores curvos encendidos
+      const screenMat = new THREE.MeshStandardMaterial({
+        color: st.accent,
+        emissive: st.accent,
+        emissiveIntensity: 0.65,
+        roughness: 0.15
       });
-      const desk = new THREE.Mesh(deskGeometry, deskMaterial);
-      desk.position.set(station.position[0], 0.2, station.position[2]);
-      desk.receiveShadow = true;
-      scene.add(desk);
+      const monitorCount = st.isCore ? 3 : 2;
+      for (let i = 0; i < monitorCount; i++) {
+        const angle = (i - (monitorCount - 1) / 2) * 0.48;
+        const mon = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.42, 0.04), screenMat);
+        const rad = st.isCore ? 1.15 : 0.78;
+        mon.position.set(Math.sin(angle) * rad, deskY + 0.32, Math.cos(angle) * rad * 0.6 - 0.15);
+        mon.rotation.y = -angle;
+        group.add(mon);
+      }
 
-      // Monitor
-      const monitorGeometry = new THREE.BoxGeometry(1.5, 0.8, 0.1);
-      const monitorMaterial = new THREE.MeshStandardMaterial({
-        color: 0x000000,
-        emissive: 0x38bdf8,
-        emissiveIntensity: 0.5
-      });
-      const monitor = new THREE.Mesh(monitorGeometry, monitorMaterial);
-      monitor.position.set(station.position[0], 0.8, station.position[2] + 0.5);
-      scene.add(monitor);
+      // Mampara de vidrio curva trasera
+      const wallGeo = new THREE.CylinderGeometry(st.radius - 0.12, st.radius - 0.12, st.isCore ? 2.1 : 1.75, 28, 1, true, Math.PI * 0.68, Math.PI * 0.64);
+      const glassWall = new THREE.Mesh(wallGeo, glassMat);
+      glassWall.position.y = baseHeight + (st.isCore ? 1.05 : 0.875);
+      group.add(glassWall);
 
-      // Etiqueta
+      // Núcleo holográfico giratorio en la sala principal (AG-00)
+      if (st.isCore) {
+        holoGroup = new THREE.Group();
+        holoGroup.position.set(0, baseHeight + 2.55, 0);
+
+        const coreGeo = new THREE.OctahedronGeometry(0.58, 0);
+        const coreMat = new THREE.MeshBasicMaterial({ color: 0xfb7185, wireframe: true });
+        holoGroup.add(new THREE.Mesh(coreGeo, coreMat));
+
+        const innerGeo = new THREE.OctahedronGeometry(0.28, 1);
+        const innerMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.5 });
+        holoGroup.add(new THREE.Mesh(innerGeo, innerMat));
+
+        const orbit1 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.02, 12, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        orbit1.rotation.x = Math.PI / 3;
+        holoGroup.add(orbit1);
+
+        const orbit2 = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.015, 12, 48), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+        orbit2.rotation.y = Math.PI / 4;
+        holoGroup.add(orbit2);
+
+        group.add(holoGroup);
+      }
+
+      // Luz de acento puntual por sala
+      const pLight = new THREE.PointLight(st.accent, st.isCore ? 18 : 10, 14);
+      pLight.position.set(0, baseHeight + 2.2, 0);
+      group.add(pLight);
+
+      scene.add(group);
+
+      // Etiqueta HTML flotante
       const label = document.createElement('div');
-      label.className = 'label';
-      label.style.position = 'absolute';
-      label.style.color = '#e2e8f0';
-      label.style.fontSize = '14px';
-      label.style.fontWeight = 'bold';
-      label.style.textAlign = 'center';
-      label.style.pointerEvents = 'none';
-      label.innerHTML = `${station.id}<br>${station.name}`;
+      label.className = 'station-label' + (st.isCore ? ' core' : '');
+      label.innerHTML = `<div class="code">${st.id}</div><div class="name">${st.name}</div>`;
       document.body.appendChild(label);
-
-      const labelPos = new THREE.Vector3(station.position[0], 2, station.position[2]);
-      const labelWorldPos = new THREE.Vector3();
-      labelWorldPos.copy(labelPos).project(camera);
-
-      const labelX = (labelWorldPos.x * 0.5 + 0.5) * window.innerWidth;
-      const labelY = (-labelWorldPos.y * 0.5 + 0.5) * window.innerHeight;
-
-      label.style.left = `${labelX}px`;
-      label.style.top = `${labelY}px`;
+      labelElements.push({
+        el: label,
+        pos: new THREE.Vector3(st.pos[0], baseHeight + (st.isCore ? 4.0 : 2.3), st.pos[2])
+      });
     });
 
-    // Animación
-    function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
+    // Partículas ambientales estilo Data Center
+    const partCount = 260;
+    const partPositions = new Float32Array(partCount * 3);
+    for (let i = 0; i < partCount; i++) {
+      partPositions[i * 3] = (Math.random() - 0.5) * 44;
+      partPositions[i * 3 + 1] = Math.random() * 14 + 0.5;
+      partPositions[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    }
+    const partGeo = new THREE.BufferGeometry();
+    partGeo.setAttribute('position', new THREE.BufferAttribute(partPositions, 3));
+    const partMat = new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.09, transparent: true, opacity: 0.55 });
+    const particles = new THREE.Points(partGeo, partMat);
+    scene.add(particles);
 
-      // Actualizar posición de etiquetas
-      const labels = document.querySelectorAll('.label');
-      labels.forEach((label, i) => {
-        const station = stations[i];
-        const labelPos = new THREE.Vector3(station.position[0], 2, station.position[2]);
-        const labelWorldPos = new THREE.Vector3();
-        labelWorldPos.copy(labelPos).project(camera);
+    // Transición suave de cámara
+    let camGoal = null;
+    let targetGoal = null;
 
-        const labelX = (labelWorldPos.x * 0.5 + 0.5) * window.innerWidth;
-        const labelY = (-labelWorldPos.y * 0.5 + 0.5) * window.innerHeight;
-
-        label.style.left = `${labelX}px`;
-        label.style.top = `${labelY}px`;
-      });
+    function focusOnStation(st) {
+      document.getElementById('cardCode').textContent = st.id;
+      document.getElementById('cardTitle').textContent = st.name;
+      document.getElementById('cardDesc').textContent = st.desc;
+      document.getElementById('infoCard').classList.add('visible');
+      camGoal = new THREE.Vector3(st.pos[0] + 4.5, st.pos[1] + 5.5, st.pos[2] + 8.5);
+      targetGoal = new THREE.Vector3(st.pos[0], st.pos[1] + 1.0, st.pos[2]);
     }
 
-    animate();
+    document.getElementById('btnReset').addEventListener('click', () => {
+      document.getElementById('infoCard').classList.remove('visible');
+      camGoal = defaultCamPos.clone();
+      targetGoal = defaultTarget.clone();
+    });
+    document.getElementById('btnCloseCard').addEventListener('click', () => {
+      document.getElementById('infoCard').classList.remove('visible');
+    });
+
+    // Raycaster para clic y hover
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      document.body.style.cursor = hits.length > 0 ? 'pointer' : 'default';
+    });
+
+    window.addEventListener('click', (e) => {
+      if (e.target.closest('.topbar') || e.target.closest('.info-card')) return;
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.id) {
+        focusOnStation(hits[0].object.userData);
+      }
+    });
 
     // Resize
     window.addEventListener('resize', () => {
@@ -251,40 +430,45 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Resetear cámara
-    document.getElementById('reset-camera').addEventListener('click', () => {
-      controls.reset();
-    });
+    // Animación
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
 
-    // Raycaster para interacción
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
+      if (holoGroup) {
+        holoGroup.rotation.y = t * 0.65;
+        holoGroup.position.y = 3.1 + Math.sin(t * 2.0) * 0.12;
+      }
+      particles.rotation.y = t * 0.025;
 
-    window.addEventListener('click', (event) => {
-      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
-
-      raycaster.setFromCamera(mouse, camera);
-
-      const intersects = raycaster.intersectObjects(scene.children);
-
-      if (intersects.length > 0) {
-        const station = stations.find(s => 
-          intersects[0].object.position.x === s.position[0] &&
-          intersects[0].object.position.z === s.position[2]
-        );
-
-        if (station) {
-          document.getElementById('panel-title').textContent = station.name;
-          document.getElementById('panel-code').textContent = station.id;
-          document.getElementById('panel-description').textContent = station.description;
-          document.getElementById('info-panel').style.display = 'block';
-
-          // Mover cámara hacia la estación
-          controls.target.set(station.position[0], 0, station.position[2]);
+      if (camGoal && targetGoal) {
+        camera.position.lerp(camGoal, 0.06);
+        controls.target.lerp(targetGoal, 0.06);
+        if (camera.position.distanceTo(camGoal) < 0.08) {
+          camGoal = null;
+          targetGoal = null;
         }
       }
-    });
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      // Actualizar posición de etiquetas HTML 2D
+      labelElements.forEach(item => {
+        const projected = item.pos.clone().project(camera);
+        if (projected.z < 1) {
+          const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+          const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+          item.el.style.left = `${x}px`;
+          item.el.style.top = `${y}px`;
+          item.el.style.opacity = '1';
+        } else {
+          item.el.style.opacity = '0';
+        }
+      });
+    }
+    animate();
   </script>
 </body>
 </html>
