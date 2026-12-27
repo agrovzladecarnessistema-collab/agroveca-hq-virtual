@@ -17,6 +17,15 @@
                         "archivo_contexto":  "",
                         "creado_en":  "2026-12-27T10:46:26.8284946-04:00",
                         "procesado_en":  "2026-12-27T10:46:31.0368566-04:00"
+                    },
+                    {
+                        "id":  "ORD-003",
+                        "estado":  "completada",
+                        "modo":  "solo_lectura",
+                        "objetivo":  "Audita en modo solo lectura el estado actual de Agroveca HQ Virtual y redacta un checklist breve para revisar Control_y_Conciliacion_Clientes_Proveedores_v6 (sin tocar Drive ni inventar datos).",
+                        "archivo_contexto":  "",
+                        "creado_en":  "2026-12-27T10:48:17.0913144-04:00",
+                        "procesado_en":  "2026-12-27T10:49:04.3911396-04:00"
                     }
                 ]
 }

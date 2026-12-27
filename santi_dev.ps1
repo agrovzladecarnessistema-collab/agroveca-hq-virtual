@@ -1,4 +1,11 @@
-﻿# --- LIMPIEZA DE CONTEXTO PARA EVITAR ECO DE JSON ---
+﻿param(
+    [Parameter(Mandatory=$true)]
+    [string]$Tarea,
+    [string]$ArchivoContexto = "",
+    [string]$Model = "nvidia/nemotron-3-ultra-550b-a55b"
+)
+
+# --- LIMPIEZA DE CONTEXTO PARA EVITAR ECO DE JSON ---
 if ($ArchivoContexto -and (Test-Path $ArchivoContexto) -and ($ArchivoContexto -like "*contexto_santi.txt")) {
     $RawCtx = Get-Content $ArchivoContexto -Raw -Encoding UTF8
     $RawCtx = $RawCtx -replace '"ultima_respuesta"\s*:\s*".*?",?\r?\n', ''
@@ -6,13 +13,6 @@ if ($ArchivoContexto -and (Test-Path $ArchivoContexto) -and ($ArchivoContexto -l
     Set-Content -Path $TempCtx -Value $RawCtx -Encoding UTF8
     $ArchivoContexto = $TempCtx
 }
-param(
-    [Parameter(Mandatory=$true)]
-    [string]$Tarea,
-    [string]$ArchivoContexto = "",
-    [string]$Model = "nvidia/nemotron-3-ultra-550b-a55b"
-)
-
 $ErrorActionPreference = "Stop"
 $Root = "C:\agroveca-hq-virtual"
 $EnvFile = Join-Path $Root ".env"
@@ -100,4 +100,5 @@ $Estado | ConvertTo-Json -Depth 4 | Set-Content -Path $StatusFile -Encoding UTF8
 
 Write-Host "OK - Plan guardado en: $PlanFile" -ForegroundColor Green
 Write-Host $Texto
+
 
