@@ -145,6 +145,10 @@
         <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> <strong id="statAlerts">5</strong> alertas operativas</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-400"></span> <strong id="statPending">12</strong> tareas pendientes</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-violet-400"></span> <strong id="statApprovals">2</strong> aprobaciones</span>
+        <span id="colabStatusBadge" class="inline-flex items-center gap-1.5 text-slate-400">
+          <span id="colabStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="colabStatusText">Colab: verificando...</span>
+        </span>
       </div>
       <div class="flex items-center gap-2 text-slate-400">
         <span>Modo:</span>
@@ -908,7 +912,7 @@
         `Aprobaciones pendientes: ${state.approvals.filter(a => a.status === 'Pendiente').length}.`
       ].join('\n');
 
-      const systemPrompt = ag.code === 'AG-00' 
+      const systemPrompt = ag.code === 'AG-00'
         ? `Actúa como Santi, un niño de 11 años muy listo, alegre y cariñoso que ayuda a su papá en la oficina virtual de AGROVECA. Tutéalo o dile "papá" de vez en cuando. Usa español venezolano natural, respuestas cortas porque se leen en voz alta, y nunca inventes cifras ni RIFs.\n\nContexto operativo actual (solo lectura):\n${contextResumen}`
         : `${ag.prompt}\n\nResponde siempre en español como ${ag.name} (${ag.code}), el asistente ejecutivo de AGROVECA HQ Virtual. Sé claro, conciso y accionable.\n\nContexto operativo actual (solo lectura):\n${contextResumen}`;
 
@@ -1094,7 +1098,6 @@
     document.getElementById('closeWhatsappBtn').addEventListener('click', () => waModal.classList.add('hidden'));
     document.getElementById('okWhatsappBtn').addEventListener('click', () => waModal.classList.add('hidden'));
 
-
     // ---------- VOZ DE SANTI (MICRÓFONO + LECTURA EN VOZ ALTA) ----------
     if (typeof state.voiceReadEnabled === 'undefined') state.voiceReadEnabled = true;
     let activeRecognition = null;
@@ -1125,8 +1128,8 @@
         utter.rate = 1.03;
         utter.pitch = 0.94;
         const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const esVoice = voices.find(v => /es-VE|es-CO|es-MX|es-US/i.test(v.lang) && /jorge|pablo|alvaro|álvaro|raul|raúl|diego|tomas|tomás|carlos|enrique|male|masculin/i.test(v.name)) 
-          || voices.find(v => /es-VE|es-CO|es-MX|es-US/i.test(v.lang)) 
+        const esVoice = voices.find(v => /es-VE|es-CO|es-MX|es-US/i.test(v.lang) && /jorge|pablo|alvaro|álvaro|raul|raúl|diego|tomas|tomás|carlos|enrique|male|masculin/i.test(v.name))
+          || voices.find(v => /es-VE|es-CO|es-MX|es-US/i.test(v.lang))
           || voices.find(v => /^es/i.test(v.lang));
         if (esVoice) utter.voice = esVoice;
         window.speechSynthesis.speak(utter);
@@ -1212,6 +1215,40 @@
 
     document.getElementById('btnMicInput').addEventListener('click', toggleMicDictation);
     syncVoiceReadBtn();
+
+    // ---------- PUENTE DE SOLO LECTURA CON GOOGLE COLAB ----------
+    async function cargarEstadoColab(url = './data/estado_conexion.json') {
+      const dot = document.getElementById('colabStatusDot');
+      const txt = document.getElementById('colabStatusText');
+      const badge = document.getElementById('colabStatusBadge');
+      if (!dot || !txt || !badge) return;
+
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (typeof data?.estado !== 'string' || typeof data?.timestamp_utc !== 'string') {
+          throw new Error('Formato JSON inválido');
+        }
+
+        const fecha = new Date(data.timestamp_utc);
+        const hora = Number.isNaN(fecha.getTime())
+          ? data.timestamp_utc
+          : fecha.toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' });
+
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        badge.className = 'inline-flex items-center gap-1.5 text-emerald-300';
+        txt.textContent = `Colab: ${data.estado} (${hora})`;
+      } catch (err) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        badge.className = 'inline-flex items-center gap-1.5 text-amber-300';
+        txt.textContent = 'Colab: sin señal local';
+      }
+    }
+
+    cargarEstadoColab();
+    setInterval(cargarEstadoColab, 60000);
 
     renderAll();
   </script>
