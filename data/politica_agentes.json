@@ -1,0 +1,24 @@
+﻿{
+  "version": "1.0",
+  "empresa": "Agroveca",
+  "orquestador": "Santi (AG-00)",
+  "motor_apoyo": "Nemotron",
+  "reglas": {
+    "escritura_directa_hojas_v6": false,
+    "modificar_fichas_individuales": false,
+    "permitir_borrado_archivos": false,
+    "exigir_backup_antes_de_parche": true
+  },
+  "acciones_permitidas": [
+    "auditoria_readonly",
+    "exportar_inventario_drive",
+    "generar_borrador_gs",
+    "validar_json_cola",
+    "sync_git_reportes"
+  ],
+  "rutas_permitidas": [
+    "data/",
+    "scripts/",
+    "docs/"
+  ]
+}
