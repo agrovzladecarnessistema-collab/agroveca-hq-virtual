@@ -2,6 +2,8 @@
 $Root = "C:\agroveca-hq-virtual"
 $ColaPath = Join-Path $Root "data\cola_santi.json"
 $DevScript = Join-Path $Root "santi_dev.ps1"
+$CtxScript = Join-Path $Root "santi_contexto.ps1"
+$CtxPath = Join-Path $Root "data\contexto_santi.txt"
 
 if (-not (Test-Path $ColaPath)) { throw "No existe $ColaPath" }
 
@@ -13,8 +15,19 @@ if (-not $Pendiente) {
     exit 0
 }
 
+# 1. Actualizar snapshot real antes de llamar a Santi
+if (Test-Path $CtxScript) {
+    & $CtxScript | Out-Null
+}
+
 Write-Host "Procesando $($Pendiente.id): $($Pendiente.objetivo)" -ForegroundColor Cyan
-$Contexto = if ($Pendiente.archivo_contexto) { Join-Path $Root $Pendiente.archivo_contexto } else { "" }
+
+# 2. Usar archivo_contexto indicado en la orden; si no existe, usar contexto_santi.txt
+$Contexto = if ($Pendiente.archivo_contexto) {
+    Join-Path $Root $Pendiente.archivo_contexto
+} else {
+    $CtxPath
+}
 
 if ($Contexto -and (Test-Path $Contexto)) {
     & $DevScript -Tarea $Pendiente.objetivo -ArchivoContexto $Contexto
