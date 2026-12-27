@@ -1,0 +1,13 @@
+﻿{
+    "ordenes":  [
+                    {
+                        "id":  "ORD-001",
+                        "estado":  "completada",
+                        "modo":  "solo_lectura",
+                        "objetivo":  "Auditar el bloque de estado de conexion y resumir alertas del dia",
+                        "archivo_contexto":  "index.html",
+                        "creado_en":  "2026-12-27T10:42:00-04:00",
+                        "procesado_en":  "2026-12-27T10:43:31.8515248-04:00"
+                    }
+                ]
+}
