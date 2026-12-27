@@ -271,21 +271,16 @@
             <i id="voiceReadIcon" data-lucide="volume-2" class="w-3.5 h-3.5 text-sky-400"></i>
             <span id="voiceReadLabel" class="hidden sm:inline">Voz</span>
           </button>
-        <div id="santiUltimaRespuestaBox" class="mt-2 rounded-xl bg-slate-950/60 border border-sky-500/20 px-3 py-2 space-y-1">
-          <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-sky-400">
-            <span>Último plan de Santi</span>
-            <span id="santiModeloTag" class="font-mono text-slate-400">Nemotron 3 Ultra</span>
-          </div>
-          <p id="santiUltimaRespuesta" class="text-[11px] text-slate-200 whitespace-pre-line leading-snug line-clamp-4">Esperando reporte desde PowerShell...</p>
-        </div>
-          <button id="btnCopyPrompt" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="copy" class="w-3.5 h-3.5 text-sky-400"></i>
-            <span class="hidden sm:inline">Prompt</span>
-          </button>
-        </div>
-      </div>
+        
 
       <!-- Console Tabs -->
+      <div id="santiUltimaRespuestaBox" class="mx-4 my-2 rounded-xl bg-slate-950/70 border border-sky-500/30 px-3 py-2 space-y-1">
+        <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-sky-400">
+          <span>Último plan de Santi</span>
+          <span id="santiModeloTag" class="font-mono text-slate-400">Nemotron 3 Ultra</span>
+        </div>
+        <p id="santiUltimaRespuesta" class="text-[11px] text-slate-200 whitespace-pre-line leading-snug line-clamp-3">Esperando reporte desde PowerShell...</p>
+      </div>
       <div class="px-3 pt-2.5 border-b border-slate-800 flex items-center gap-1 overflow-x-auto text-xs bg-slate-950/40">
         <button data-ctab="chat" type="button" class="ctab-btn px-3 py-2 font-semibold border-b-2 border-sky-400 text-sky-300 whitespace-nowrap">Consola IA</button>
         <button data-ctab="tasks" type="button" class="ctab-btn px-3 py-2 font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap">Tareas (<span id="tabTasksCount">0</span>)</button>
@@ -1281,6 +1276,7 @@
   </script>
 </body>
 </html>
+
 
 
 
