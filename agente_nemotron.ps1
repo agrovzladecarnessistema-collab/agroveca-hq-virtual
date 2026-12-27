@@ -44,7 +44,11 @@ $JsonText = [System.Text.Encoding]::UTF8.GetString($RawResponse.RawContentStream
 $Response = $JsonText | ConvertFrom-Json
 $Texto = $Response.choices[0].message.content
 
+$AhoraUtc = (Get-Date).ToUniversalTime().ToString("o")
 $Estado = @{
+    origen               = "powershell_openrouter"
+    estado               = "conectado"
+    timestamp_utc        = $AhoraUtc
     colab_conectado      = $true
     motor                = "Nemotron via OpenRouter (PowerShell)"
     modelo               = $Model
@@ -55,4 +59,5 @@ $Estado | ConvertTo-Json -Depth 4 | Set-Content -Path $StatusFile -Encoding UTF8
 
 Write-Host "OK - Respuesta recibida:" -ForegroundColor Green
 Write-Host $Texto
+
 
