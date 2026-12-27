@@ -8,6 +8,15 @@
                         "archivo_contexto":  "index.html",
                         "creado_en":  "2026-12-27T10:42:00-04:00",
                         "procesado_en":  "2026-12-27T10:43:31.8515248-04:00"
+                    },
+                    {
+                        "id":  "ORD-002",
+                        "estado":  "completada",
+                        "modo":  "solo_lectura",
+                        "objetivo":  "Usando el snapshot real de data/, enumera los archivos existentes y confirma el estado actual de conexion sin inventar datos ni comandos.",
+                        "archivo_contexto":  "",
+                        "creado_en":  "2026-12-27T10:46:26.8284946-04:00",
+                        "procesado_en":  "2026-12-27T10:46:31.0368566-04:00"
                     }
                 ]
 }
