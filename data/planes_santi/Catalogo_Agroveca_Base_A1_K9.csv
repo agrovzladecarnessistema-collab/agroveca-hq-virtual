@@ -1,0 +1,8 @@
+﻿CATEGORÍA,DEF 1,DEF 2,DEF 3,DEF 4,DEF 5,DEF 6,DEF 7,DEF 8,DEF 9,DEF 10
+COBRANZA CLIENTES,Transferencia,Pago Movil,Efectivo USD,Efectivo Bs,Cruce CxC,Deposito,Nota Credito,,,
+PAGOS PROVEEDORES,Transferencia,Pago Movil,Cruce CxP,Anticipo,Factura Credito,Retencion,,,
+TRASLADOS / USDT,USDT,Mesa Cambio,Cuenta Propia,Arbitraje,,,,,,
+NOMINA Y SERVICIOS,Nomina Semanal,Liquidacion,Bono,Alquiler,Servicios,Mantenimiento,,,
+IMPUESTOS,SENIAT,IVA,ISLR,Patente Municipal,,,,,,
+COMISIONES BANCARIAS,Pago Proveedores,Pago Movil,Canal Electronico,Mantenimiento,,,,,,
+AJUSTES / OTROS,Saldo Inicial,Diferencia Cambiaria,Reverso,Pendiente Conciliar,,,,,,
