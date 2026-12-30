@@ -1,7 +1,7 @@
 const CIERRE_BANCOS_IDS = {
   CONCILIACION_V6: "1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0",
   CIERRE_GENERAL:  "1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk",
-  PRODUCCION_V66:  "" // Pega aquí el ID de Drive de V66 (el libro que tiene el botón de snapshot)
+  PRODUCCION_V66:  "1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA" // Pega aquí el ID de Drive de V66 (el libro que tiene el botón de snapshot)
 };
 
 function normalizarNombreHoja_(nombre) {
