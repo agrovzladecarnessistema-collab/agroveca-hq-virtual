@@ -1,0 +1,43 @@
+{
+  "fecha_corte": "2026-12-30",
+  "actualizado_local": "2026-12-30 16:58:14",
+  "mes_estado": "ABIERTO",
+  "ids": {
+    "conciliacion_v6": "1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0",
+    "cierre_general": "1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk",
+    "produccion_v66": "1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA"
+  },
+  "frentes": {
+    "bancos": {
+      "pestana_raw": "SYNC_BANCOS_RAW",
+      "filas": 1017,
+      "totales_usd": {
+        "BANESCO": 28.48,
+        "BDV": 1108.75,
+        "BANCO EXTERIOR": 12.18
+      }
+    },
+    "nomina": {
+      "semana_dic_2026": "25-31 cerrada y cancelada",
+      "lote_bdv": "PROV_20261230 (2).txt",
+      "regla": "anti-duplicidad contra BDV"
+    },
+    "cxc_cxp": {
+      "pestana_raw": "SYNC_CXC_CXP_RAW",
+      "origen": "Calc_BI",
+      "filas": 38
+    },
+    "costos_produccion": {
+      "pestana_raw": "SYNC_COSTOS_PROD_RAW",
+      "origen": "V66:Cierre_Costos_Mensual",
+      "filas": 2,
+      "operaciones_e_inventario_eliminada": true
+    }
+  },
+  "libros_core_intactos": [
+    "Control_y_Conciliacion_Clientes_Proveedores_v6",
+    "Banesco",
+    "BDV",
+    "Banco Exterior"
+  ]
+}
