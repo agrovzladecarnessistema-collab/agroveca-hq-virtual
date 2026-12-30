@@ -1,0 +1,32 @@
+﻿=== SNAPSHOT LOCAL AGROVECO HQ VIRTUAL (2026-12-30 08:33:44) ===
+
+[ARCHIVOS EN data/]
+
+Name                                Length LastWriteTime           
+----                                ------ -------------           
+planes_santi                               28/12/2026 3:23:35 p. m.
+auditoria_readonly_limpio.gs        3      28/12/2026 3:02:15 p. m.
+auditoria_v6_20261227_compacta.json 365    28/12/2026 3:02:15 p. m.
+auditoria_v6_20261227_parcial.json  229    28/12/2026 3:02:15 p. m.
+cola_santi.json                     1751   28/12/2026 3:02:15 p. m.
+estado_conexion.json                5499   28/12/2026 3:02:15 p. m.
+logs_santi.jsonl                    128    28/12/2026 3:02:15 p. m.
+politica_agentes.json               561    28/12/2026 3:02:15 p. m.
+
+
+
+
+[CONTENIDO DE data/estado_conexion.json]
+{
+    "modelo":  "nvidia/nemotron-3-ultra-550b-a55b",
+    "ultima_actualizacion":  "2026-12-27 21:59:34",
+    "origen":  "santi_nemotron_openrouter",
+    "motor":  "Santi AG-00 (Nemotron 3 Ultra)",
+    "ultima_respuesta":  "**BORRADOR DE VERIFICACIÓN PREVIA – ORD-004 (solo_lectura)**  \n**Hoja objetivo:** `Control_y_Conciliacion_Clientes_Proveedores_v6` (ID: `1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0`)  \n**Fuente de estado:** `data/estado_conexion.json` (última actualización: 2026-12-27 11:35:39 VET / 15:35:39 UTC)\n\n---\n\n### 1. CONECTIVIDAD Y AUTENTICACIÓN\n| Ítem | Verificación | Estado esperado | Método de comprobación |\n|------|--------------|-----------------|------------------------|\n| 1.1 | Apps Script / API habilitado | `colab_conectado: true` | `SpreadsheetApp.openById(ID).getName()` no lanza excepción |\n| 1.2 | Token / credenciales vigentes | `estado: \"conectado\"` | Ejecutar `UrlFetchApp.fetch(\"https://sheets.googleapis.com/v4/spreadsheets/\"+ID)` → HTTP 200 |\n| 1.3 | Permisos de solo lectura confirmados | Sin scopes de escritura | Revisar `oauthScopes` en `appsscript.json` (debe contener `.../auth/spreadsheets.readonly`) |\n\n---\n\n### 2. ESTRUCTURA DE LA HOJA (METADATOS)\n| Ítem | Verificación | Cómo validar (solo lectura) |\n|------|--------------|-----------------------------|\n| 2.1 | Nombre de la hoja coincide | `ss.getName() === \"Control_y_Conciliacion_Clientes_Proveedores_v6\"` |\n| 2.2 | Cantidad de pestañas (sheets) | `ss.getSheets().length` → registrar número y nombres |\n| 2.3 | Dimensiones por pestaña | `sheet.getLastRow()`, `sheet.getLastColumn()` por cada pestaña |\n| 2.4 | Filas/columnas congeladas | `sheet.getFrozenRows()`, `sheet.getFrozenColumns()` |\n| 2.5 | Filtros activos | `sheet.getFilter() !== null` → registrar rango del filtro |\n\n---\n\n### 3. INTEGRIDAD DE DATOS Y FÓRMULAS (MUESTREO)\n| Ítem | Verificación | Muestreo sugerido (solo lectura) |\n|------|--------------|----------------------------------|\n| 3.1 | Cabeceras consistentes | Leer fila 1 de cada pestaña → comparar con diccionario esperado |\n| 3.2 | Tipos de datos por columna | `range.getValues()` en 50 filas aleatorias → detectar mezclas (texto/num/fecha) |\n| 3.3 | Fórmulas protegidas | `range.getFormulasR1C1()` en rangos clave (conciliación, totales, VLOOKUP/INDEX-MATCH) → confirmar que no hay `#REF!`, `#N/A` masivos |\n| 3.4 | Validaciones de datos | `range.getDataValidations()` → listar reglas (listas, rangos, fórmulas personalizadas) |\n| 3.5 | Formato condicional | `sheet.getConditionalFormatRules()` → contar reglas y rangos afectados |\n\n---\n\n### 4. CONCILIACIÓN BANCARIA (BANESCO / BDV)\n| Ítem | Verificación | Comprobación de solo lectura |\n|------|--------------|------------------------------|\n| 4.1 | Pestaña/hoja de movimientos bancarios existe | Buscar pestaña con nombre que contenga \"Banco\", \"Movimientos\", \"Banesco\", \"BDV\" |\n| 4.2 | Columnas clave presentes | Fecha, Descripción, Débito, Crédito, Saldo, Referencia, Conciliado (S/N) |\n| 4.3 | Última fila con datos vs. última conciliada | `lastRow` vs. última fila donde `Conciliado == \"S\"` |\n| 4.4 | Duplicados en Referencia/ID transacción | `COUNTIF` sobre columna Referencia (solo lectura: leer valores y procesar en memoria) |\n\n---\n\n### 5. CLIENTES / PROVEEDORES\n| Ítem | Verificación | Acción de solo lectura |\n|------|--------------|------------------------|\n| 5.1 | Listas maestras (Clientes, Proveedores) | Identificar pestañas maestras → contar registros únicos (columna ID/RUC/RIF) |\n| 5.2 | Cruce con movimientos | Verificar que cada movimiento tiene ID cliente/proveedor válido (VLOOKUP inverso en memoria) |\n| 5.3 | Saldos por tercero | Fórmulas `SUMIF/SUMIFS` en hoja de saldos → leer fórmulas y rango de suma |\n\n---\n\n### 6. RESPALDO Y VERSIONADO\n| Ítem | Verificación | Comando / revisión |\n|------|--------------|--------------------|\n| 6.1 | Historial de versiones accesible | `DriveApp.getFileById(ID).getBlob()` → revisar `Drive.Revisions.list(ID)` (solo listar) |\n| 6.2 | Última modificación registrada | `DriveApp.getFileById(ID).getLastUpdated()` → comparar con `ultima_actualizacion` del JSON |\n| 6.3 | Copia de seguridad en Drive / local | Confirmar existencia de carpeta `backups/` en Drive o `data/resumenes_*` en repo local |\n\n---\n\n### 7. CHECKLIST DE EJECUCIÓN (PARA SCRIPT DE VERIFICACIÓN)\n```javascript\n// Ejecutar desde el contenedor Apps Script del Sheet (solo lectura)\nfunction preVerificacion_ORD004() {\n  const ss = SpreadsheetApp.openById(\u00271tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0\u0027);\n  const report = {\n    timestamp: new Date().toISOString(),\n    spreadsheetName: ss.getName(),\n    sheets: [],\n    formulasSample: [],\n    validations: [],\n    conditionalFormats: [],\n    bankSheets: [],\n    masterLists: [],\n    lastDriveUpdate: DriveApp.getFileById(ss.getId()).getLastUpdated()\n  };\n\n  ss.getSheets().forEach(sh =\u003e {\n    const lr = sh",
+    "timestamp_utc":  "2026-12-28T01:59:34.9589259Z",
+    "ultimo_plan_archivo":  "data/planes_santi/plan_20261227_215934.md",
+    "ultima_tarea":  "ORD-004 (solo_lectura): Revisa el estado actual en data/estado_conexion.json y redacta un borrador de verificacion previa para Control_y_Conciliacion_Clientes_Proveedores_v6 sin inventar datos ni proponer escrituras.",
+    "colab_conectado":  true,
+    "estado":  "conectado"
+}
+
