@@ -72,21 +72,21 @@ function buildBriefCierre() {
   return `Audita solo las pestañas de este libro (${c}) en modo lectura, sin borrar ni modificar nada. Enumera: (1) hojas visibles vs. ocultas/staging (SYNC_*_RAW, HIST_CIERRE_SNAPSHOT, LOG_SYNC), (2) filas y errores de fórmula (#REF!, #N/A, #VALUE!, #NAME?), y (3) qué pestañas sobran o están duplicadas. No consultes ni alteres libros externos (V66: ${v66}, v6: ${v6}). Base Git: ${POLICIES.base_commit}.`;
 }
 
-async function askNemotron(userPrompt) {
+async function askGemini(userPrompt) {
   const env = loadDotEnv();
-  const apiKey = env.OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
-  const model = env.OPENROUTER_MODEL || env.NEMOTRON_MODEL || "nvidia/nemotron-3-ultra-550b-a55b";
+  const apiKey = env.GEMINI_API_KEY || process.env.GEMINI_API_KEY;
+  const model = env.GEMINI_MODEL || "gemini-2.5-flash-lite";
 
   if (!apiKey) {
     return {
       ok: false,
       stdout: "",
-      stderr: "Falta OPENROUTER_API_KEY en C:\\agroveca-hq-virtual\\.env (no se expone ninguna clave)."
+      stderr: "Falta GEMINI_API_KEY en C:\\agroveca-hq-virtual\\.env (no se expone ninguna clave)."
     };
   }
 
   const bitacora = readSafeFile("data\\bitacora_cierre_20270101.md").stdout || "";
-  const systemPrompt = [
+  const systemInstruction = [
     "Eres el copiloto técnico de Agroveca (Venezuela). Ve al grano, directo.",
     "Reglas duras: V66 (1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA) es READ_ONLY.",
     "v6 (1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0) está protegido (Movimientos_Bancos!A:M, ID_SYNC, Inversiones Gahuma).",
@@ -94,31 +94,30 @@ async function askNemotron(userPrompt) {
     "Nunca propongas comandos destructivos."
   ].join(" ");
 
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url, {
     method: "POST",
-    headers: {
-      "Authorization": `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://agroveca-hq-virtual.netlify.app/",
-      "X-Title": "Mesa Agroveca"
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: `Bitácora base:\n${bitacora}\n\nConsulta:\n${userPrompt || "Dame el siguiente paso seguro para el cierre."}` }
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: `Bitácora base:\n${bitacora}\n\nConsulta:\n${userPrompt || "Dame el siguiente paso seguro para el cierre."}` }]
+        }
       ],
-      temperature: 0.2
+      generationConfig: { temperature: 0.2 }
     })
   });
 
   const raw = await res.text();
   if (!res.ok) {
-    return { ok: false, stdout: "", stderr: `OpenRouter HTTP ${res.status}: ${raw.slice(0, 600)}` };
+    return { ok: false, stdout: "", stderr: `Gemini HTTP ${res.status}: ${raw.slice(0, 600)}` };
   }
 
   const json = JSON.parse(raw);
-  const content = json?.choices?.[0]?.message?.content || "(sin respuesta)";
+  const parts = json?.candidates?.[0]?.content?.parts || [];
+  const content = parts.map((p) => p.text || "").join("").trim() || "(sin respuesta)";
   return { ok: true, stdout: `[Modelo: ${model}]\n\n${content}`, stderr: "" };
 }
 
@@ -167,8 +166,8 @@ const server = http.createServer(async (req, res) => {
           result = readSafeFile("data\\bitacora_cierre_20270101.md");
         } else if (action === "read_estado") {
           result = readSafeFile("data\\estado_conexion.json");
-        } else if (action === "ask_nemotron") {
-          result = await askNemotron(prompt);
+        } else if (action === "ask_gemini") {
+          result = await askGemini(prompt);
         }
 
         const logFile = saveRun(action, { prompt, guard, result });
