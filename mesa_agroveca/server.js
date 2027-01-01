@@ -5,7 +5,7 @@ const { execFile } = require("child_process");
 
 const ROOT = "C:\\agroveca-hq-virtual";
 const MESA = path.join(ROOT, "mesa_agroveca");
-const POLICIES = JSON.parse(fs.readFileSync(path.join(MESA, "policies.json"), "utf8"));
+const POLICIES = JSON.parse(fs.readFileSync(path.join(MESA, "policies.json"), "utf8").replace(/^\uFEFF/, ""));
 const PORT = 4177;
 
 function saveRun(action, payload) {
@@ -30,6 +30,12 @@ function runPS(command) {
       }
     );
   });
+}
+
+function readSafeFile(relPath) {
+  const full = path.join(ROOT, relPath);
+  if (!fs.existsSync(full)) return { ok: false, stdout: "", stderr: `No existe: ${relPath}` };
+  return { ok: true, stdout: fs.readFileSync(full, "utf8"), stderr: "" };
 }
 
 function checkPolicy(text = "") {
@@ -87,6 +93,10 @@ const server = http.createServer(async (req, res) => {
           result = await runPS(`Select-String -Path .\\scripts\\*, .\\data\\* -Pattern "${v66}|${v6}" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Line`);
         } else if (action === "brief_cierre") {
           result = { ok: true, stdout: buildBriefCierre(), stderr: "" };
+        } else if (action === "read_bitacora") {
+          result = readSafeFile("data\\bitacora_cierre_20270101.md");
+        } else if (action === "read_estado") {
+          result = readSafeFile("data\\estado_conexion.json");
         }
 
         const logFile = saveRun(action, { prompt, guard, result });

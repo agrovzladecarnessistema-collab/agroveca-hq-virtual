@@ -1,5 +1,5 @@
 {
-  "base_commit": "5a34952",
+  "base_commit": "530af16",
   "repo_root": "C:\\agroveca-hq-virtual",
   "protected_sheets": {
     "V66": {
@@ -25,7 +25,9 @@
     "status",
     "parity_check",
     "verify_ids",
-    "brief_cierre"
+    "brief_cierre",
+    "read_bitacora",
+    "read_estado"
   ],
   "blocked_patterns": [
     "delete",
