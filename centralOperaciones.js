@@ -216,7 +216,18 @@
     if (mirrorBtn) {
       mirrorBtn.addEventListener("click", auditClaspMirrors);
     }
-    document.getElementById("agv-apply-btn").addEventListener("click", () => {
+        window.addEventListener("agv:select-agent", (ev) => {
+      const detail = ev.detail || {};
+      const agent = detail.agent || "AG-00";
+      const role = detail.role || "Gerencia Central";
+      panel.style.display = "flex";
+      const promptEl = document.getElementById("agv-prompt");
+      if (promptEl) {
+        promptEl.value = `Audita en solo lectura el puesto ${agent} (${role}) con el estado de /api/clasp-mirrors y alertas locales.`;
+      }
+      setAlert(alertBridge, `Foco 3D: ${agent} · ${role}`, true);
+    });
+document.getElementById("agv-apply-btn").addEventListener("click", () => {
       const target = document.getElementById("agv-target-file").value.trim();
       const content = document.getElementById("agv-prompt").value;
       if (!target || !content.trim()) {
