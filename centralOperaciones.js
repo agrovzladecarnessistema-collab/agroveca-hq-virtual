@@ -96,6 +96,7 @@
         <div class="agv-row">
           <button class="agv-action" data-run="read_bitacora">Leer Bitácora</button>
           <button class="agv-action" data-run="read_estado">Estado Conexión</button>
+          <button class="agv-action" id="agv-audit-mirrors-btn">Auditar Espejos clasp</button>
         </div>
       </div>
       <div id="agv-view-alerts" style="display:none;flex-direction:column;gap:6px;font-size:12px;">
@@ -172,6 +173,49 @@
       });
     });
 
+        async function auditClaspMirrors() {
+      logEl.textContent = "Auditando espejos clasp en /api/clasp-mirrors...";
+      try {
+        const res = await fetch(BRIDGE_URL + "/api/clasp-mirrors");
+        const data = await res.json();
+        const projects = Array.isArray(data.projects) ? data.projects : [];
+        const diffs = projects.filter((p) => p.comparison && p.comparison.status === "diff_detected").length;
+
+        setAlert(
+          alertBridge,
+          `Espejos clasp (${data.mode || "READ_ONLY"}): ${projects.length} proyecto(s) · ${diffs} con diferencia`,
+          diffs === 0
+        );
+
+        const summary = projects.map((p) => {
+          const comp = p.comparison || {};
+          const delta = comp.lineDelta === null || comp.lineDelta === undefined ? "n/a" : comp.lineDelta;
+          return {
+            name: p.name,
+            scriptId: p.scriptId || null,
+            fileCount: p.fileCount || 0,
+            status: comp.status || "no_match",
+            lineDelta: delta,
+            matchedFile: comp.matchedFile || null
+          };
+        });
+
+        logEl.textContent = JSON.stringify({
+          ok: !!data.ok,
+          mode: data.mode,
+          reference: data.reference,
+          projects: summary
+        }, null, 2);
+      } catch (err) {
+        setAlert(alertBridge, "Alerta: fallo al consultar /api/clasp-mirrors (" + err.message + ").", false);
+        logEl.textContent = "[ERROR] /api/clasp-mirrors: " + err.message;
+      }
+    }
+
+    const mirrorBtn = document.getElementById("agv-audit-mirrors-btn");
+    if (mirrorBtn) {
+      mirrorBtn.addEventListener("click", auditClaspMirrors);
+    }
     document.getElementById("agv-apply-btn").addEventListener("click", () => {
       const target = document.getElementById("agv-target-file").value.trim();
       const content = document.getElementById("agv-prompt").value;
