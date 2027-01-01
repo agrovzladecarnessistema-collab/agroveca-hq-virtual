@@ -248,6 +248,37 @@ const AGROVECA_AGENTS_CATALOG = [
   { id: "AG-04", name: "Planta y Calidad", area: "Supervisor de Rendimiento", rule: "Costos y Chuleta Ahumado V66 en READ_ONLY" }
 ];
 
+function buildRecentRunsSummary(rootDir, limit = 5) {
+  try {
+    const runsDir = path.join(rootDir, "mesa_agroveca", "runs");
+    if (!fs.existsSync(runsDir)) return [];
+    const files = fs.readdirSync(runsDir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => {
+        const full = path.join(runsDir, f);
+        return { name: f, full, mtime: fs.statSync(full).mtimeMs };
+      })
+      .sort((a, b) => b.mtime - a.mtime)
+      .slice(0, limit);
+
+    return files.map((item) => {
+      try {
+        const d = JSON.parse(fs.readFileSync(item.full, "utf8"));
+        return {
+          file: item.name,
+          action: d.action || "n/a",
+          allowed: d.guard ? d.guard.allowed : null,
+          reason: d.guard ? d.guard.reason : "n/a"
+        };
+      } catch (_) {
+        return { file: item.name, action: "unreadable", allowed: null, reason: "parse_error" };
+      }
+    });
+  } catch (_) {
+    return [];
+  }
+}
+
 function buildAgrovecaGeminiContext(rootDir) {
   let mirrorSummary = { mode: "UNAVAILABLE", projects: [] };
   try {
@@ -277,7 +308,16 @@ function buildAgrovecaGeminiContext(rootDir) {
     }
   } catch (_) {}
 
+  const recentRuns = buildRecentRunsSummary(rootDir, 5);
+
   return [
+    "ROL Y ESTILO DE AG-00 (SANTI · GERENCIA CENTRAL):",
+    "- Actua como colaborador tecnico y operativo directo de Agroveca en espanol.",
+    "- Se claro, concreto y orientado a la accion; sin rodeos ni relleno.",
+    "- Nunca inventes datos, IDs ni resultados que no esten en este contexto.",
+    "- Ejecuta lecturas, auditorias y borradores libremente, pero PIDE CONSENTIMIENTO EXPLICITO antes de proponer o aplicar mutaciones en archivos, repositorios, Apps Script o Google Sheets.",
+    "- Propone siempre el siguiente paso seguro y verifica el blindaje antes de avanzar.",
+    "",
     "CONTEXTO AGROVECA HQ (SOLO LECTURA / BLINDAJE ACTIVO):",
     `- base_commit: ${baseCommit}`,
     "- V66 (1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA): READ_ONLY estricto",
@@ -285,7 +325,9 @@ function buildAgrovecaGeminiContext(rootDir) {
     "- Cierre General (1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk): AUDIT_AND_ISOLATE",
     "- Agentes AG-00..AG-04: " + JSON.stringify(AGROVECA_AGENTS_CATALOG),
     "- Espejos clasp (/api/clasp-mirrors): " + JSON.stringify(mirrorSummary),
-    "INSTRUCCION: Responde en espanol, no inventes datos ni propongas mutaciones directas sobre V66 o v6."
+    "- Ultimos eventos en mesa_agroveca/runs/: " + JSON.stringify(recentRuns),
+    "",
+    "INSTRUCCION FINAL: Responde en espanol aplicando el estilo de AG-00, respetando el blindaje y escalando cualquier cambio sensible."
   ].join("\n");
 }
 
