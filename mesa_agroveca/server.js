@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:4177",
   "http://localhost:4177",
@@ -151,9 +152,98 @@ async function askGemini(userPrompt) {
   return { ok: true, stdout: `[Modelo: ${model}]\n\n${content}`, stderr: "" };
 }
 
+function sha256Text(text) {
+  return crypto.createHash("sha256").update(text, "utf8").digest("hex").slice(0, 16);
+}
+
+function collectCodeFiles(dirPath, baseDir = dirPath, out = []) {
+  if (!fs.existsSync(dirPath)) return out;
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || entry.name === ".git") continue;
+    const full = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      collectCodeFiles(full, baseDir, out);
+    } else if (/\.(gs|js|json)$/i.test(entry.name) && entry.name !== ".clasp.json") {
+      const raw = fs.readFileSync(full, "utf8");
+      out.push({
+        relPath: path.relative(baseDir, full).replace(/\\/g, "/"),
+        lines: raw.split(/\r?\n/).length,
+        bytes: Buffer.byteLength(raw, "utf8"),
+        hash: sha256Text(raw)
+      });
+    }
+  }
+  return out;
+}
+
+function buildClaspMirrorsReport(rootDir) {
+  const refPath = path.join(rootDir, "scripts", "Cierre_Bancos_Sync.gs");
+  const refExists = fs.existsSync(refPath);
+  const refRaw = refExists ? fs.readFileSync(refPath, "utf8") : "";
+  const refMeta = {
+    path: "scripts/Cierre_Bancos_Sync.gs",
+    exists: refExists,
+    lines: refExists ? refRaw.split(/\r?\n/).length : 0,
+    hash: refExists ? sha256Text(refRaw) : null
+  };
+
+  const mirrorsRoot = path.join(rootDir, "_respaldo_pruebas");
+  if (!fs.existsSync(mirrorsRoot)) {
+    return { ok: true, mode: "READ_ONLY_MIRROR_AUDIT", reference: refMeta, projects: [] };
+  }
+
+  const projects = fs.readdirSync(mirrorsRoot, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => {
+      const projDir = path.join(mirrorsRoot, d.name);
+      const claspPath = path.join(projDir, ".clasp.json");
+      let scriptId = null;
+      if (fs.existsSync(claspPath)) {
+        try {
+          scriptId = JSON.parse(fs.readFileSync(claspPath, "utf8")).scriptId || null;
+        } catch (_) {
+          scriptId = "invalid_clasp_json";
+        }
+      }
+
+      const files = collectCodeFiles(projDir);
+      const matched = refExists
+        ? files.find((f) => f.hash === refMeta.hash || f.relPath.endsWith("Cierre_Bancos_Sync.gs"))
+        : null;
+
+      let status = "no_match";
+      let lineDelta = null;
+      if (matched && refExists) {
+        if (matched.hash === refMeta.hash) {
+          status = "identical";
+          lineDelta = 0;
+        } else {
+          status = "diff_detected";
+          lineDelta = matched.lines - refMeta.lines;
+        }
+      }
+
+      return {
+        name: d.name,
+        scriptId,
+        fileCount: files.length,
+        files,
+        comparison: {
+          status,
+          matchedFile: matched ? matched.relPath : null,
+          lineDelta,
+          mirrorHash: matched ? matched.hash : null
+        }
+      };
+    });
+
+  return { ok: true, mode: "READ_ONLY_MIRROR_AUDIT", reference: refMeta, projects };
+}
+
 const server = http.createServer(async (req, res) => {
   applyCors(req, res);
   if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
+  if (req.method === "GET" && req.url === "/api/clasp-mirrors") { const report = buildClaspMirrorsReport(ROOT); res.statusCode = 200; return res.end(JSON.stringify(report, null, 2)); }
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 
   if (req.method === "GET" && req.url === "/") {
