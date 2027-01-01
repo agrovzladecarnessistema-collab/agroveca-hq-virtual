@@ -123,4 +123,4 @@ if (-not $NoStart) {
 }
 
 Write-Host ""
-Write-Host "OK — V66 en READ_ONLY, v6 protegido y puente 127.0.0.1:4177 listo." -ForegroundColor Green
+Write-Host "OK - V66 en READ_ONLY, v6 protegido y puente 127.0.0.1:4177 listo." -ForegroundColor Green
