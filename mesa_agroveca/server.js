@@ -483,7 +483,7 @@ if (req.method === "POST" && req.url === "/api/run") {
         } else if (action === "read_estado") {
           result = readSafeFile("data\\estado_conexion.json");
         } else if (action === "ask_gemini") {
-          result = await askGemini(`${buildAgrovecaGeminiContext(ROOT)}\n\nConsulta:\n${prompt || ""}`);
+          const fullPrompt = `${buildAgrovecaGeminiContext(ROOT)}${santiCapBlock ? "\n\n" + santiCapBlock : ""}\n\nConsulta:\n${prompt || ""}`; result = await askGemini(fullPrompt);
         } else if (action === "propose_patch") {
           const target = String(parsed.target || "hqBridge.js");
           const reason = String(prompt || parsed.reason || "Propuesta planificada");
