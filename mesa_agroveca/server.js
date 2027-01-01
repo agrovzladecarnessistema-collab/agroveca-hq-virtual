@@ -335,7 +335,6 @@ function buildAgrovecaGeminiContext(rootDir) {
     "Habla en primera persona de forma clara, cercana y concisa.",
     "Evita saludos de plantilla y ve directo al punto.",
     "- Agentes AG-00..AG-04: " + JSON.stringify(AGROVECA_AGENTS_CATALOG),
-    "- Espejos clasp (/api/clasp-mirrors): " + JSON.stringify(mirrorSummary),
     "- Ultimos eventos en mesa_agroveca/runs/: " + JSON.stringify(recentRuns),
     "- Snapshot en vivo de Drive (data/drive_live_snapshot.json): " + JSON.stringify(driveSnapshot),
     "",
