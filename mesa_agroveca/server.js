@@ -240,6 +240,55 @@ function buildClaspMirrorsReport(rootDir) {
   return { ok: true, mode: "READ_ONLY_MIRROR_AUDIT", reference: refMeta, projects };
 }
 
+const AGROVECA_AGENTS_CATALOG = [
+  { id: "AG-00", name: "Santi · Gerencia Central", area: "Torre Central · Gerencia", rule: "Solo lectura / escalar decisiones sensibles" },
+  { id: "AG-01", name: "Auditoría y Control", area: "Auditor Diario", rule: "Verificar paridad, ID_SYNC y espejos clasp" },
+  { id: "AG-02", name: "Comercial y Marketing", area: "Director B2B y Redes", rule: "Borradores sin alterar precios ni RIFs" },
+  { id: "AG-03", name: "Cobranza y Admin.", area: "Control de Cartera", rule: "CxC/CxP y conciliaciones protegidas" },
+  { id: "AG-04", name: "Planta y Calidad", area: "Supervisor de Rendimiento", rule: "Costos y Chuleta Ahumado V66 en READ_ONLY" }
+];
+
+function buildAgrovecaGeminiContext(rootDir) {
+  let mirrorSummary = { mode: "UNAVAILABLE", projects: [] };
+  try {
+    if (typeof buildClaspMirrorsReport === "function") {
+      const rep = buildClaspMirrorsReport(rootDir);
+      mirrorSummary = {
+        mode: rep.mode,
+        reference: rep.reference,
+        projects: (rep.projects || []).map((p) => ({
+          name: p.name,
+          scriptId: p.scriptId || null,
+          fileCount: p.fileCount || 0,
+          status: p.comparison ? p.comparison.status : "no_match",
+          lineDelta: p.comparison ? p.comparison.lineDelta : null
+        }))
+      };
+    }
+  } catch (err) {
+    mirrorSummary = { mode: "ERROR", error: err.message, projects: [] };
+  }
+
+  let baseCommit = "unknown";
+  try {
+    const polPath = path.join(rootDir, "mesa_agroveca", "policies.json");
+    if (fs.existsSync(polPath)) {
+      baseCommit = JSON.parse(fs.readFileSync(polPath, "utf8")).base_commit || "unknown";
+    }
+  } catch (_) {}
+
+  return [
+    "CONTEXTO AGROVECA HQ (SOLO LECTURA / BLINDAJE ACTIVO):",
+    `- base_commit: ${baseCommit}`,
+    "- V66 (1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA): READ_ONLY estricto",
+    "- Conciliacion v6 (1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0): PROTEGIDO (Movimientos_Bancos!A:M, ID_SYNC, Inversiones Gahuma)",
+    "- Cierre General (1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk): AUDIT_AND_ISOLATE",
+    "- Agentes AG-00..AG-04: " + JSON.stringify(AGROVECA_AGENTS_CATALOG),
+    "- Espejos clasp (/api/clasp-mirrors): " + JSON.stringify(mirrorSummary),
+    "INSTRUCCION: Responde en espanol, no inventes datos ni propongas mutaciones directas sobre V66 o v6."
+  ].join("\n");
+}
+
 const server = http.createServer(async (req, res) => {
   applyCors(req, res);
   if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
