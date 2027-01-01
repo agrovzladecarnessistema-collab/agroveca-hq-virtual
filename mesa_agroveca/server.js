@@ -2,7 +2,8 @@ const crypto = require("crypto");
 const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:4177",
   "http://localhost:4177",
-  "https://agroveca-hq-virtual.netlify.app"
+  "https://agroveca-hq-virtual.netlify.app",
+  "http://127.0.0.1:4179"
 ]);
 
 function applyCors(req, res) {
