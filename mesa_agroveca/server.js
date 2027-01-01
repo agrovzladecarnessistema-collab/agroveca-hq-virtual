@@ -8,6 +8,26 @@ const MESA = path.join(ROOT, "mesa_agroveca");
 const POLICIES = JSON.parse(fs.readFileSync(path.join(MESA, "policies.json"), "utf8").replace(/^\uFEFF/, ""));
 const PORT = 4177;
 
+function loadDotEnv() {
+  const envPath = path.join(ROOT, ".env");
+  const out = {};
+  if (!fs.existsSync(envPath)) return out;
+  const lines = fs.readFileSync(envPath, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq === -1) continue;
+    const k = trimmed.slice(0, eq).trim();
+    let v = trimmed.slice(eq + 1).trim();
+    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+      v = v.slice(1, -1);
+    }
+    out[k] = v;
+  }
+  return out;
+}
+
 function saveRun(action, payload) {
   const ts = new Date().toISOString().replace(/[:.]/g, "-");
   const file = path.join(MESA, "runs", `${ts}_${action}.json`);
@@ -50,6 +70,56 @@ function buildBriefCierre() {
   const v66 = POLICIES.protected_sheets.V66.id;
   const v6 = POLICIES.protected_sheets.v6.id;
   return `Audita solo las pestañas de este libro (${c}) en modo lectura, sin borrar ni modificar nada. Enumera: (1) hojas visibles vs. ocultas/staging (SYNC_*_RAW, HIST_CIERRE_SNAPSHOT, LOG_SYNC), (2) filas y errores de fórmula (#REF!, #N/A, #VALUE!, #NAME?), y (3) qué pestañas sobran o están duplicadas. No consultes ni alteres libros externos (V66: ${v66}, v6: ${v6}). Base Git: ${POLICIES.base_commit}.`;
+}
+
+async function askNemotron(userPrompt) {
+  const env = loadDotEnv();
+  const apiKey = env.OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
+  const model = env.OPENROUTER_MODEL || env.NEMOTRON_MODEL || "nvidia/nemotron-3-ultra-550b-a55b";
+
+  if (!apiKey) {
+    return {
+      ok: false,
+      stdout: "",
+      stderr: "Falta OPENROUTER_API_KEY en C:\\agroveca-hq-virtual\\.env (no se expone ninguna clave)."
+    };
+  }
+
+  const bitacora = readSafeFile("data\\bitacora_cierre_20270101.md").stdout || "";
+  const systemPrompt = [
+    "Eres el copiloto técnico de Agroveca (Venezuela). Ve al grano, directo.",
+    "Reglas duras: V66 (1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA) es READ_ONLY.",
+    "v6 (1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0) está protegido (Movimientos_Bancos!A:M, ID_SYNC, Inversiones Gahuma).",
+    "Cierre General (1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk) está en auditoría/aislamiento.",
+    "Nunca propongas comandos destructivos."
+  ].join(" ");
+
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://agroveca-hq-virtual.netlify.app/",
+      "X-Title": "Mesa Agroveca"
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `Bitácora base:\n${bitacora}\n\nConsulta:\n${userPrompt || "Dame el siguiente paso seguro para el cierre."}` }
+      ],
+      temperature: 0.2
+    })
+  });
+
+  const raw = await res.text();
+  if (!res.ok) {
+    return { ok: false, stdout: "", stderr: `OpenRouter HTTP ${res.status}: ${raw.slice(0, 600)}` };
+  }
+
+  const json = JSON.parse(raw);
+  const content = json?.choices?.[0]?.message?.content || "(sin respuesta)";
+  return { ok: true, stdout: `[Modelo: ${model}]\n\n${content}`, stderr: "" };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -97,6 +167,8 @@ const server = http.createServer(async (req, res) => {
           result = readSafeFile("data\\bitacora_cierre_20270101.md");
         } else if (action === "read_estado") {
           result = readSafeFile("data\\estado_conexion.json");
+        } else if (action === "ask_nemotron") {
+          result = await askNemotron(prompt);
         }
 
         const logFile = saveRun(action, { prompt, guard, result });
