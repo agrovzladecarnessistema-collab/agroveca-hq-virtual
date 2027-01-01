@@ -297,3 +297,76 @@ function sincronizarCostosProduccionEnCierreGeneral() {
     // Sin contexto UI
   }
 }
+// === CAPAS DE APORTE CONTINUO Y SNAPSHOT (SOLO LECTURA EN V66) ===
+const AGROVECA_CONFIG = {
+  HOJAS_STAGING: { COSTOS: 'SYNC_COSTOS_PROD_RAW', BANCOS: 'SYNC_BANCOS_RAW', CXC_CXP: 'SYNC_CXC_CXP_RAW' },
+  HOJA_SNAPSHOT: 'HIST_CIERRE_SNAPSHOT',
+  HOJA_LOG: 'LOG_SYNC',
+  LOCK_TIMEOUT_MS: 25000
+};
+
+function conLockSeguro_(fn) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(AGROVECA_CONFIG.LOCK_TIMEOUT_MS)) throw new Error('Lock ocupado.');
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function construirHashCorte_(periodo, origen, filas) {
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify({ periodo, origen, filas }), Utilities.Charset.UTF_8);
+  return digest.map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('').slice(0, 16);
+}
+
+function registrarLogSync_(ss, capa, evento, detalle) {
+  let hoja = ss.getSheetByName(AGROVECA_CONFIG.HOJA_LOG);
+  if (!hoja) { hoja = ss.insertSheet(AGROVECA_CONFIG.HOJA_LOG); hoja.appendRow(['Timestamp', 'Capa', 'Evento', 'Detalle', 'Usuario']); }
+  hoja.appendRow([new Date(), capa, evento, detalle, Session.getActiveUser().getEmail() || 'sistema']);
+}
+
+function runAporteContinuo() {
+  return conLockSeguro_(() => {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const res = typeof sincronizarCostosProduccionEnCierreGeneral === 'function' ? sincronizarCostosProduccionEnCierreGeneral() : {};
+    registrarLogSync_(ss, 'CAPA_2_STAGING', 'APORTE_CONTINUO', JSON.stringify(res || {}));
+    return res;
+  });
+}
+
+function guardarSnapshotDesdeStaging_(periodo, origen, nombreHojaStaging, opts) {
+  const options = opts || {};
+  return conLockSeguro_(() => {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const src = ss.getSheetByName(nombreHojaStaging);
+    if (!src) throw new Error('No existe la pestana staging: ' + nombreHojaStaging);
+    const lastRow = src.getLastRow(), lastCol = src.getLastColumn();
+    if (lastRow < 2) throw new Error('Staging sin datos en ' + nombreHojaStaging);
+    const valores = src.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+    const hash = construirHashCorte_(periodo, origen, valores);
+    let hist = ss.getSheetByName(AGROVECA_CONFIG.HOJA_SNAPSHOT);
+    if (!hist) {
+      hist = ss.insertSheet(AGROVECA_CONFIG.HOJA_SNAPSHOT);
+      hist.appendRow(['Timestamp_Corte', 'Periodo', 'Origen', 'Version', 'Hash_Corte', 'Filas', 'Motivo', 'Payload_JSON']);
+    }
+    const data = hist.getDataRange().getValues();
+    let maxV = 0;
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][1] || '') === periodo && String(data[i][2] || '') === origen) {
+        if (String(data[i][4] || '') === hash && !options.permitirVersion) {
+          registrarLogSync_(ss, 'CAPA_3_SNAPSHOT', 'OMITIDO_DUPLICADO', `${periodo}|${origen}|${hash}`);
+          return { status: 'DUPLICADO_OMITIDO', periodo, origen, hash };
+        }
+        maxV = Math.max(maxV, Number(data[i][3] || 0));
+      }
+    }
+    if (maxV > 0 && !options.permitirVersion) throw new Error(`Ya existe cierre ${periodo} (${origen}).`);
+    const v = maxV + 1;
+    hist.appendRow([new Date(), periodo, origen, v, hash, valores.length, options.motivo || (v === 1 ? 'Cierre inicial' : 'Re-cierre'), JSON.stringify(valores)]);
+    registrarLogSync_(ss, 'CAPA_3_SNAPSHOT', 'GUARDADO_OK', `${periodo}|${origen}|v${v}|filas=${valores.length}`);
+    return { status: 'OK', periodo, origen, version: v, hash, filas: valores.length };
+  });
+}
+
+function runCierreMensualConSnapshot(periodo) {
+  const per = periodo || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
+  runAporteContinuo();
+  return guardarSnapshotDesdeStaging_(per, 'V66_COSTOS', AGROVECA_CONFIG.HOJAS_STAGING.COSTOS, { permitirVersion: false });
+}
