@@ -21,3 +21,4 @@
 1. Hacer `git pull origin main` en `C:\agroveca-hq-virtual`.
 2. Verificar las 2 filas de `SYNC_COSTOS_PROD_RAW` antes de armar las fÃ³rmulas finales en `Tablero_Resumen`.
 3. Confirmar diferencia `0.00` y congelar diciembre 2026.
+- **Diagnóstico 2027-01-01:** index.html solo lee estado_conexion.json; falta enlazar estado_cierre_dic_2026.json y archivar borradores auditoria_*.
