@@ -967,5 +967,39 @@
   });
 })();
 </script>
+<script id="agv-santi-console-btn-hook">
+(function () {
+  if (window.__agvSantiConsoleBtnReady) return;
+  window.__agvSantiConsoleBtnReady = true;
+
+  function ensureConsoleButton() {
+    if (document.getElementById("santiBtnAbrirConsola")) return;
+    const btn = document.createElement("button");
+    btn.id = "santiBtnAbrirConsola";
+    btn.type = "button";
+    btn.textContent = "Consola Santi";
+    btn.style.cssText = "position:fixed;bottom:18px;right:360px;z-index:9999;padding:8px 12px;border-radius:8px;border:1px solid #e5a9b8;background:#7a1626;color:#fff;font-weight:600;cursor:pointer;";
+    btn.addEventListener("click", function () {
+      const hist = document.getElementById("agv-chat-history");
+      const modal = hist ? (hist.closest(".modal,[role='dialog'],[id*='chat'],[id*='consola']") || hist.parentElement) : null;
+      if (modal) {
+        modal.style.display = modal.style.display === "none" ? "flex" : (modal.style.display || "flex");
+        modal.classList.remove("hidden", "closed");
+      }
+      const panel = document.getElementById("santiPsExecPanel");
+      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const input = document.getElementById("agv-chat-input") || document.getElementById("santiPsExecCmd");
+      if (input) input.focus();
+    });
+    document.body.appendChild(btn);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ensureConsoleButton);
+  } else {
+    ensureConsoleButton();
+  }
+})();
+</script>
 </body>
 </html>
