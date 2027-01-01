@@ -646,5 +646,161 @@
   </script>
   <script src="./hqBridge.js"></script>
   <script src="./centralOperaciones.js"></script>
+<script id="agv-santi-voice-hook">
+(function () {
+  if (window.__agvSantiVoiceReady) return;
+  window.__agvSantiVoiceReady = true;
+
+  const STORAGE_KEY = "agv_santi_voice_enabled_v1";
+  let voiceEnabled = localStorage.getItem(STORAGE_KEY) !== "false";
+  let activeRec = null;
+  let listening = false;
+
+  function pickSpanishVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    return voices.find(v => /es-VE|es-CO|es-MX|es-419/i.test(v.lang))
+      || voices.find(v => /^es/i.test(v.lang))
+      || null;
+  }
+
+  function speakSanti(text) {
+    if (!voiceEnabled || !("speechSynthesis" in window)) return;
+    const clean = String(text || "").replace(/[#*_`>-]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(clean.slice(0, 600));
+      u.lang = "es-VE";
+      u.rate = 1.02;
+      u.pitch = 0.98;
+      const v = pickSpanishVoice();
+      if (v) u.voice = v;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  function findChatInput() {
+    const modal = document.getElementById("agv-central-modal");
+    const modalVisible = modal && getComputedStyle(modal).display !== "none" && !modal.classList.contains("hidden");
+    if (modalVisible) {
+      return document.getElementById("agv-chat-input")
+        || modal.querySelector("textarea, input[type='text']");
+    }
+    return document.getElementById("agv-chat-input")
+      || document.getElementById("agroveca-bridge-prompt")
+      || document.querySelector("#agv-central-modal textarea, textarea");
+  }
+
+  function setMicUi(btn, isListening) {
+    if (!btn) return;
+    btn.textContent = isListening ? "Escuchando..." : "Mic Santi";
+    btn.style.borderColor = isListening ? "rgba(56,189,248,.85)" : "rgba(244,63,94,.45)";
+    btn.style.background = isListening ? "#0c2536" : "#140910";
+    btn.style.color = isListening ? "#e0f2fe" : "#ffe4e6";
+  }
+
+  function toggleMic(btn) {
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) {
+      alert("Este navegador no soporta dictado por voz. Usa Chrome o Edge.");
+      return;
+    }
+    if (listening && activeRec) {
+      try { activeRec.stop(); } catch (_) {}
+      return;
+    }
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      const rec = new Rec();
+      rec.lang = "es-VE";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      activeRec = rec;
+
+      rec.onstart = () => {
+        listening = true;
+        setMicUi(btn, true);
+      };
+      rec.onresult = (ev) => {
+        const transcript = ev.results && ev.results[0] && ev.results[0][0]
+          ? ev.results[0][0].transcript.trim()
+          : "";
+        if (!transcript) return;
+        const input = findChatInput();
+        if (input) {
+          input.value = input.value ? (input.value.trim() + " " + transcript) : transcript;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.focus();
+        }
+      };
+      rec.onerror = () => {
+        listening = false;
+        activeRec = null;
+        setMicUi(btn, false);
+      };
+      rec.onend = () => {
+        listening = false;
+        activeRec = null;
+        setMicUi(btn, false);
+      };
+      rec.start();
+    } catch (_) {
+      listening = false;
+      activeRec = null;
+      setMicUi(btn, false);
+    }
+  }
+
+  function ensureControls() {
+    if (!document.getElementById("agv-voice-toggle")) {
+      const btn = document.createElement("button");
+      btn.id = "agv-voice-toggle";
+      btn.type = "button";
+      const syncLabel = () => {
+        btn.textContent = voiceEnabled ? "Voz Santi: ON" : "Voz Santi: OFF";
+      };
+      syncLabel();
+      btn.style.cssText = "position:fixed;bottom:18px;right:250px;z-index:9999;padding:8px 12px;border-radius:10px;border:1px solid rgba(244,63,94,.45);background:#140910;color:#ffe4e6;font-size:12px;font-weight:700;cursor:pointer;";
+      btn.addEventListener("click", () => {
+        voiceEnabled = !voiceEnabled;
+        localStorage.setItem(STORAGE_KEY, String(voiceEnabled));
+        if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+        syncLabel();
+      });
+      document.body.appendChild(btn);
+    }
+
+    if (!document.getElementById("agv-mic-toggle")) {
+      const micBtn = document.createElement("button");
+      micBtn.id = "agv-mic-toggle";
+      micBtn.type = "button";
+      setMicUi(micBtn, false);
+      micBtn.style.cssText = "position:fixed;bottom:18px;right:142px;z-index:9999;padding:8px 12px;border-radius:10px;border:1px solid rgba(244,63,94,.45);background:#140910;color:#ffe4e6;font-size:12px;font-weight:700;cursor:pointer;";
+      micBtn.addEventListener("click", () => toggleMic(micBtn));
+      document.body.appendChild(micBtn);
+    }
+  }
+
+  const obs = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (node.matches && node.matches(".agv-msg.santi")) {
+          const clone = node.cloneNode(true);
+          clone.querySelectorAll(".agv-msg-meta").forEach(el => el.remove());
+          speakSanti(clone.textContent);
+        }
+      }
+    }
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    ensureControls();
+    const history = document.getElementById("agv-chat-history");
+    if (history) obs.observe(history, { childList: true, subtree: true });
+  });
+})();
+</script>
 </body>
 </html>
