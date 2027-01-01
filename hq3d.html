@@ -802,5 +802,94 @@
   });
 })();
 </script>
+<!-- Panel de aprobación y ejecución controlada para /api/ps-exec (Santi AG-00) -->
+<section id="santiPsExecPanel" style="margin:12px;padding:12px;border:1px solid #6b1d2f;border-radius:8px;background:#141113;color:#f3ecee;font-family:system-ui,sans-serif;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+    <strong style="color:#e5a9b8;">Santi AG-00 — Aprobación de comando (/api/ps-exec)</strong>
+    <span id="santiPsExecStatus" style="font-size:12px;opacity:0.85;">Listo para revisar</span>
+  </div>
+  <textarea id="santiPsExecCmd" rows="3" placeholder="Pega o extrae aquí el comando PowerShell aprobado para /api/ps-exec..." style="width:100%;margin-top:8px;padding:8px;border-radius:6px;border:1px solid #3b2d32;background:#0c0a0b;color:#fff;font-family:Consolas,monospace;font-size:12px;"></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+    <button id="santiBtnExtraerCmd" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #555;background:#221d20;color:#fff;cursor:pointer;">Tomar último bloque de Santi</button>
+    <button id="santiBtnAprobarPsExec" type="button" style="padding:6px 14px;border-radius:6px;border:0;background:#7c1d32;color:#fff;font-weight:700;cursor:pointer;">Aprobar y ejecutar</button>
+  </div>
+  <pre id="santiPsExecOutput" style="margin-top:10px;padding:8px;border-radius:6px;background:#090809;color:#cfead6;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;">Sin ejecuciones todavía.</pre>
+</section>
+
+<script>
+(function () {
+  const API_BASE = (window.HQ_API_BASE || "http://127.0.0.1:4177").replace(/\/+$/, "");
+  const cmdEl = document.getElementById("santiPsExecCmd");
+  const outEl = document.getElementById("santiPsExecOutput");
+  const statusEl = document.getElementById("santiPsExecStatus");
+  const btnExec = document.getElementById("santiBtnAprobarPsExec");
+  const btnExtract = document.getElementById("santiBtnExtraerCmd");
+
+  function buscarUltimoBloqueConsola_() {
+    const candidatos = Array.from(document.querySelectorAll("pre, code, .santi-respuesta, #santiUltimaRespuestaBox, [data-santi-output]"));
+    for (let i = candidatos.length - 1; i >= 0; i--) {
+      const txt = (candidatos[i].innerText || "").trim();
+      if (txt && txt !== "Sin ejecuciones todavía." && !txt.startsWith("STDOUT:")) {
+        const match = txt.match(/```(?:powershell|ps1|pwsh)?\s*([\s\S]*?)```/i);
+        return (match ? match[1] : txt).trim();
+      }
+    }
+    return "";
+  }
+
+  btnExtract?.addEventListener("click", () => {
+    const extraido = buscarUltimoBloqueConsola_();
+    if (!extraido) {
+      statusEl.textContent = "No se encontró bloque reciente en la consola";
+      return;
+    }
+    cmdEl.value = extraido;
+    statusEl.textContent = "Bloque cargado — revisa antes de aprobar";
+  });
+
+  btnExec?.addEventListener("click", async () => {
+    const command = (cmdEl?.value || "").trim();
+    if (!command) {
+      statusEl.textContent = "Escribe o carga un comando primero";
+      return;
+    }
+    if (/\b(rm\s+-rf|remove-item\s+.*-recurse|format-volume|stop-computer|restart-computer)\b/i.test(command)) {
+      statusEl.textContent = "Bloqueado por seguridad local";
+      outEl.textContent = "Comando bloqueado en hq3d.html por patrón destructivo.";
+      return;
+    }
+    const okConfirm = window.confirm("¿Apruebas ejecutar este comando en /api/ps-exec?\n\n" + command.slice(0, 400));
+    if (!okConfirm) {
+      statusEl.textContent = "Cancelado por el usuario";
+      return;
+    }
+
+    btnExec.disabled = true;
+    statusEl.textContent = "Ejecutando en /api/ps-exec...";
+    outEl.textContent = "Esperando respuesta del servidor local (4177)...";
+
+    try {
+      const res = await fetch(API_BASE + "/api/ps-exec", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ approved: true, command, cwd: "C:\\agroveca-hq-virtual" })
+      });
+      const data = await res.json().catch(() => ({}));
+      statusEl.textContent = res.ok && data.ok !== false ? "Ejecutado (OK)" : "Rechazado / Error";
+      outEl.textContent = [
+        "STATUS: " + res.status,
+        "GUARD: " + (data.guard || data.policy || "N/A"),
+        "STDOUT:\n" + (data.stdout ?? JSON.stringify(data, null, 2)),
+        data.stderr ? "STDERR:\n" + data.stderr : ""
+      ].filter(Boolean).join("\n\n");
+    } catch (err) {
+      statusEl.textContent = "Error de red";
+      outEl.textContent = "No se pudo contactar " + API_BASE + "/api/ps-exec: " + (err && err.message ? err.message : err);
+    } finally {
+      btnExec.disabled = false;
+    }
+  });
+})();
+</script>
 </body>
 </html>

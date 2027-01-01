@@ -352,6 +352,15 @@ const server = http.createServer(async (req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     return res.end(fs.readFileSync(path.join(MESA, "index.html"), "utf8"));
   }
+  if (req.method === "GET" && (req.url === "/hq3d.html" || req.url === "/hq3d")) {
+    const hqFile = path.join(ROOT, "hq3d.html");
+    if (!fs.existsSync(hqFile)) {
+      res.statusCode = 404;
+      return res.end("hq3d.html no encontrado");
+    }
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    return res.end(fs.readFileSync(hqFile, "utf8"));
+  }
 
   
 function loadSantiCapabilities() {
@@ -593,7 +602,131 @@ function validateSafePsCommand(cmd) {
     });
   }
 
-  if (req.method === "POST" && req.url === "/api/run") {
+  const LIVE_BRIDGE_IDS = {
+  CONCILIACION_V6: "1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0",
+  CIERRE_GENERAL:  "1M2m54j7lJfjpaZBmlm8ZbtGpDBLQXq8G-HE2rTlxcw4",
+  PRODUCCION_V66:  "1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA"
+};
+const liveBridgeCache = { ts: 0, ttlMs: 60000, summary: "" };
+
+function necesitaContextoBancarioLive_(promptText = "") {
+  return /\b(saldo|saldos|banco|bancos|banesco|bdv|venezuela|exterior|movimiento|movimientos|conciliaci[oó]n|cxc|cxp|cierre|v66|costo|costos|n[oó]mina|auditor[ií]a)\b/i.test(String(promptText));
+}
+
+async function leerHojaBridge_(bridgeUrl, bridgeToken, spreadsheetId, sheetName, maxRows = 35, maxCols = 13) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    const res = await fetch(bridgeUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({
+        token: bridgeToken,
+        action: "read_sheet",
+        spreadsheetId,
+        sheetName,
+        maxRows,
+        maxCols
+      }),
+      signal: controller.signal
+    });
+    const raw = await res.text();
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.ok || !Array.isArray(parsed.values)) return null;
+    return parsed.values;
+  } catch (_e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function normalizarFilas_(values = []) {
+  if (!Array.isArray(values) || values.length === 0) return { headers: [], rows: [] };
+  const headerIdx = values.findIndex(r => Array.isArray(r) && r.some(c => String(c || "").trim() !== ""));
+  if (headerIdx < 0) return { headers: [], rows: [] };
+  let headers = values[headerIdx].map(h => String(h || "").trim());
+  let start = headerIdx + 1;
+  if (headers.filter(Boolean).length <= 2 && values[headerIdx + 1]) {
+    headers = values[headerIdx + 1].map(h => String(h || "").trim());
+    start = headerIdx + 2;
+  }
+  const rows = values.slice(start).filter(r => Array.isArray(r) && r.some(c => String(c || "").trim() !== ""));
+  return { headers, rows };
+}
+
+async function obtenerContextoLiveAgroveca_(promptText, force = false) {
+  if (!force && !necesitaContextoBancarioLive_(promptText)) return "";
+  const now = Date.now();
+  if (!force && liveBridgeCache.summary && (now - liveBridgeCache.ts < liveBridgeCache.ttlMs)) {
+    return liveBridgeCache.summary;
+  }
+
+  const bridgeUrl = typeof readEnvVar === "function" ? readEnvVar("AGRO_BRIDGE_URL") : process.env.AGRO_BRIDGE_URL;
+  const bridgeToken = typeof readEnvVar === "function" ? readEnvVar("AGRO_BRIDGE_TOKEN") : process.env.AGRO_BRIDGE_TOKEN;
+  if (!bridgeUrl || !bridgeToken) return "";
+
+  const [bancosRaw, v66Raw, cierreCxcRaw, cierreBancosRaw] = await Promise.all([
+    leerHojaBridge_(bridgeUrl, bridgeToken, LIVE_BRIDGE_IDS.CONCILIACION_V6, "Movimientos_Bancos", 50, 13),
+    leerHojaBridge_(bridgeUrl, bridgeToken, LIVE_BRIDGE_IDS.PRODUCCION_V66, "Cierre_Costos_Mensual", 40, 12),
+    leerHojaBridge_(bridgeUrl, bridgeToken, LIVE_BRIDGE_IDS.CIERRE_GENERAL, "SYNC_CXC_CXP_RAW", 30, 10),
+    leerHojaBridge_(bridgeUrl, bridgeToken, LIVE_BRIDGE_IDS.CIERRE_GENERAL, "SYNC_BANCOS_RAW", 30, 10)
+  ]);
+
+  const partes = [
+    "[LECTURA AUTORIZADA READ_ONLY VÍA PUENTE @5 — Responde directamente con estos datos sin pedir permiso para leer celdas]"
+  ];
+
+  // 1. Bancos Conciliación v6 (limpio sin filas vacías)
+  if (bancosRaw) {
+    const { rows } = normalizarFilas_(bancosRaw);
+    const porBanco = {};
+    for (const r of rows) {
+      const banco = String(r[0] || "").trim();
+      if (!banco || banco.toUpperCase() === "BANCO") continue;
+      if (!porBanco[banco]) porBanco[banco] = { filas: 0, ultimoSaldoBs: null, sumaUsd: 0 };
+      porBanco[banco].filas += 1;
+      const saldoBs = Number(r[6]);
+      if (!Number.isNaN(saldoBs)) porBanco[banco].ultimoSaldoBs = saldoBs;
+      const montoUsd = Number(r[9]);
+      if (!Number.isNaN(montoUsd)) porBanco[banco].sumaUsd += montoUsd;
+    }
+    const ultimos = rows.slice(-4).map(r =>
+      `${r[0] || "Banco"} | ${r[1] || "Entidad"} | ${String(r[3] || "").slice(0, 10)} | Bs ${r[7] ?? 0} | $${Number(r[9] || 0).toFixed(2)}`
+    );
+    partes.push("Bancos v6 (Movimientos_Bancos): " + JSON.stringify(porBanco));
+    if (ultimos.length) partes.push("Últimos movimientos v6: " + ultimos.join(" ; "));
+  }
+
+  // 2. Chuleta Ahumado V66
+  if (v66Raw) {
+    const { rows } = normalizarFilas_(v66Raw);
+    const muestraV66 = rows.slice(-6).map(r => r.filter(c => String(c || "").trim() !== "").slice(0, 5).join(" / "));
+    partes.push("Chuleta Ahumado V66 (Cierre_Costos_Mensual): " + (muestraV66.length ? muestraV66.join(" ; ") : `filas=${rows.length}`));
+  }
+
+  // 3. Cierre de Mes General 2026
+  const cierreResumen = [];
+  if (cierreBancosRaw) {
+    const { rows } = normalizarFilas_(cierreBancosRaw);
+    cierreResumen.push(`SYNC_BANCOS_RAW=${rows.length} filas`);
+  }
+  if (cierreCxcRaw) {
+    const { rows } = normalizarFilas_(cierreCxcRaw);
+    const muestraCxc = rows.slice(-5).map(r => r.filter(c => String(c || "").trim() !== "").slice(0, 4).join(" / "));
+    cierreResumen.push(`SYNC_CXC_CXP_RAW=${rows.length} filas (${muestraCxc.join(" ; ")})`);
+  }
+  if (cierreResumen.length) {
+    partes.push("Cierre de Mes General 2026: " + cierreResumen.join(" | "));
+  }
+
+  if (partes.length === 1) return "";
+  const summary = partes.join("\n");
+  liveBridgeCache.ts = now;
+  liveBridgeCache.summary = summary;
+  return summary;
+}
+if (req.method === "POST" && req.url === "/api/run") {
     const santiCapBlock = [
       buildSantiCapabilitiesPromptBlock(),
       buildSheetsAuditPromptBlock()
@@ -655,7 +788,8 @@ function validateSafePsCommand(cmd) {
         } else if (action === "read_estado") {
           result = readSafeFile("data\\estado_conexion.json");
         } else if (action === "ask_gemini") {
-          const fullPrompt = `${buildAgrovecaGeminiContext(ROOT)}${santiCapBlock ? "\n\n" + santiCapBlock : ""}\n\nConsulta:\n${prompt || ""}`; result = await askGemini(fullPrompt);
+          const liveBridgeBlock = await obtenerContextoLiveAgroveca_(prompt, Boolean(parsed.liveBridge));
+          const fullPrompt = `${buildAgrovecaGeminiContext(ROOT)}${liveBridgeBlock ? "\n\n" + liveBridgeBlock : ""}${santiCapBlock ? "\n\n" + santiCapBlock : ""}\n\nConsulta:\n${prompt || ""}`; result = await askGemini(fullPrompt);
         } else if (action === "propose_patch") {
           const target = String(parsed.target || "hqBridge.js");
           const reason = String(prompt || parsed.reason || "Propuesta planificada");
