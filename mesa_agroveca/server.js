@@ -150,7 +150,7 @@ async function askGemini(userPrompt) {
   const json = JSON.parse(raw);
   const parts = json?.candidates?.[0]?.content?.parts || [];
   const content = parts.map((p) => p.text || "").join("").trim() || "(sin respuesta)";
-  return { ok: true, stdout: `[Modelo: ${model}]\n\n${content}`, stderr: "" };
+  return { ok: true, stdout: `${content}`, stderr: "" };
 }
 
 function sha256Text(text) {
