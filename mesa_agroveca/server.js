@@ -364,6 +364,45 @@ function loadSantiCapabilities() {
   }
 }
 
+  function buildClaspDiffReport(rootDir) {
+  const activeDir = path.join(rootDir, "_bridge_cierre");
+  const backupDir = path.join(rootDir, "_respaldo_pruebas", "pre_genesis_20270101");
+  if (!fs.existsSync(activeDir) || !fs.existsSync(backupDir)) {
+    return { ok: false, error: "Falta alguna carpeta para comparar", activeExists: fs.existsSync(activeDir), backupExists: fs.existsSync(backupDir) };
+  }
+  const listFiles = (dir, base = "") => {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === ".clasp.json" || entry.name === "node_modules") continue;
+      const rel = base ? base + "/" + entry.name : entry.name;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...listFiles(full, rel));
+      else if (entry.isFile()) out.push(rel);
+    }
+    return out;
+  };
+  const activeFiles = new Set(listFiles(activeDir));
+  const backupFiles = new Set(listFiles(backupDir));
+  const all = Array.from(new Set([...activeFiles, ...backupFiles])).sort();
+  const onlyInActive = [], onlyInBackup = [], same = [], modified = [];
+  for (const rel of all) {
+    if (activeFiles.has(rel) && !backupFiles.has(rel)) onlyInActive.push(rel);
+    else if (!activeFiles.has(rel) && backupFiles.has(rel)) onlyInBackup.push(rel);
+    else {
+      const aText = fs.readFileSync(path.join(activeDir, rel), "utf8");
+      const bText = fs.readFileSync(path.join(backupDir, rel), "utf8");
+      if (aText === bText) same.push(rel);
+      else {
+        const aLines = aText.split(/\r?\n/);
+        const bLines = bText.split(/\r?\n/);
+        const aSet = new Set(aLines), bSet = new Set(bLines);
+        modified.push({ file: rel, activeLines: aLines.length, backupLines: bLines.length, addedLines: aLines.filter((l) => !bSet.has(l)).length, removedLines: bLines.filter((l) => !aSet.has(l)).length });
+      }
+    }
+  }
+  return { ok: true, mode: "READ_ONLY", activeDir: "_bridge_cierre", backupDir: "_respaldo_pruebas/pre_genesis_20270101", summary: { totalCompared: all.length, same: same.length, modified: modified.length, onlyInActive: onlyInActive.length, onlyInBackup: onlyInBackup.length }, onlyInActive, onlyInBackup, modified, same };
+}
+  if (req.method === "GET" && req.url === "/api/clasp-diff") { res.statusCode = 200; res.setHeader("Content-Type", "application/json; charset=utf-8"); return res.end(JSON.stringify(buildClaspDiffReport(ROOT), null, 2)); }
   if (req.method === "GET" && req.url === "/api/capabilities") { res.statusCode = 200; res.setHeader("Content-Type", "application/json; charset=utf-8"); return res.end(JSON.stringify(loadSantiCapabilities(), null, 2)); }
   if (req.method === "GET" && req.url === "/api/policies") {
     return res.end(JSON.stringify(POLICIES, null, 2));
