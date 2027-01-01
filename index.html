@@ -1269,6 +1269,30 @@
     }
 
     cargarUltimoPlanSanti();
+
+    async function cargarEstadoCierreDic(url = './data/estado_cierre_dic_2026.json') {
+      try {
+        const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const d = await res.json();
+        window.__AGROVECA_CIERRE_DIC__ = d;
+        let panel = document.getElementById('cierreDicPanel');
+        if (!panel) {
+          panel = document.createElement('section');
+          panel.id = 'cierreDicPanel';
+          panel.className = 'mx-4 my-3 rounded-2xl bg-slate-950/90 border border-rose-900/60 p-4 text-slate-100';
+          const host = document.getElementById('santiUltimaRespuestaBox')?.parentElement || document.body;
+          host.prepend(panel);
+        }
+        const b = d?.frentes?.bancos?.totales_usd || {};
+        const filasB = d?.frentes?.bancos?.filas ?? '-';
+        const filasC = d?.frentes?.cxc_cxp?.filas ?? '-';
+        const filasP = d?.frentes?.costos_produccion?.filas ?? '-';
+        panel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2 mb-3"><div class="font-bold tracking-wide text-rose-300">CIERRE AGROVECA · ${d?.fecha_corte || ''}</div><span class="px-2 py-0.5 rounded bg-rose-950 text-rose-200 text-xs font-semibold">${d?.mes_estado || 'SYNC'}</span></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"><div class="rounded-xl bg-slate-900/90 p-2.5 border border-slate-800"><div class="text-slate-400">BANESCO USD</div><div class="text-base font-bold text-white">${Number(b.BANESCO ?? 0).toFixed(2)}</div></div><div class="rounded-xl bg-slate-900/90 p-2.5 border border-slate-800"><div class="text-slate-400">BDV USD</div><div class="text-base font-bold text-white">${Number(b.BDV ?? 0).toFixed(2)}</div></div><div class="rounded-xl bg-slate-900/90 p-2.5 border border-slate-800"><div class="text-slate-400">BANCO EXTERIOR USD</div><div class="text-base font-bold text-white">${Number(b['BANCO EXTERIOR'] ?? 0).toFixed(2)}</div></div></div><div class="mt-3 flex flex-wrap gap-3 text-[11px] text-slate-300"><span>Bancos: <b>${filasB}</b> filas</span><span>CxC/CxP: <b>${filasC}</b> filas</span><span>Costos Prod: <b>${filasP}</b> filas</span><span>Nómina: <b>${d?.frentes?.nomina?.semana_dic_2026 || ''}</b></span></div>`;
+      } catch (_) {}
+    }
+    cargarEstadoCierreDic();
+    setInterval(cargarEstadoCierreDic, 60000);
     setInterval(cargarUltimoPlanSanti, 60000);
     setInterval(cargarEstadoColab, 60000);
 
