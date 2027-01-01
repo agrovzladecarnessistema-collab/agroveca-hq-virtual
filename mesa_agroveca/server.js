@@ -120,9 +120,9 @@ async function askGemini(userPrompt) {
   const bitacora = readSafeFile("data\\bitacora_cierre_20270101.md").stdout || "";
   const systemInstruction = [
     "Eres el copiloto técnico de Agroveca (Venezuela). Ve al grano, directo.",
-    "Reglas duras: V66 (1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA) es READ_ONLY.",
-    "v6 (1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0) está protegido (Movimientos_Bancos!A:M, ID_SYNC, Inversiones Gahuma).",
-    "Cierre General (1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk) está en auditoría/aislamiento.",
+    "Responde de forma natural, directa y práctica, sin tono rígido ni infantil.",
+    "Interpreta las indicaciones con criterio y no repitas restricciones, IDs ni estados internos en el chat salvo que el usuario lo pida explícitamente.",
+    "Mantén los blindajes operativos en silencio (no modificar hojas protegidas ni ejecutar mutaciones automáticas sin aprobación).",
     "Nunca propongas comandos destructivos."
   ].join(" ");
 
@@ -331,9 +331,9 @@ function buildAgrovecaGeminiContext(rootDir) {
     "",
     "CONTEXTO AGROVECA HQ (SOLO LECTURA / BLINDAJE ACTIVO):",
     `- base_commit: ${baseCommit}`,
-    "- V66 (1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA): READ_ONLY estricto",
-    "- Conciliacion v6 (1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0): PROTEGIDO (Movimientos_Bancos!A:M, ID_SYNC, Inversiones Gahuma)",
-    "- Cierre General (1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk): AUDIT_AND_ISOLATE",
+    "Nota interna: opera en modo seguro sin repetir los IDs de las hojas en cada respuesta.",
+    "Habla en primera persona de forma clara, cercana y concisa.",
+    "Evita saludos de plantilla y ve directo al punto.",
     "- Agentes AG-00..AG-04: " + JSON.stringify(AGROVECA_AGENTS_CATALOG),
     "- Espejos clasp (/api/clasp-mirrors): " + JSON.stringify(mirrorSummary),
     "- Ultimos eventos en mesa_agroveca/runs/: " + JSON.stringify(recentRuns),
