@@ -1,7 +1,7 @@
-const CIERRE_BANCOS_IDS = {
+﻿const CIERRE_BANCOS_IDS = {
   CONCILIACION_V6: "1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0",
   CIERRE_GENERAL:  "1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk",
-  PRODUCCION_V66:  "1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA" // Pega aquí el ID de Drive de V66 (el libro que tiene el botón de snapshot)
+  PRODUCCION_V66:  "1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA" // Pega aquÃ­ el ID de Drive de V66 (el libro que tiene el botÃ³n de snapshot)
 };
 
 function normalizarNombreHoja_(nombre) {
@@ -108,7 +108,7 @@ function auditarMovimientosBancos_v6() {
   try {
     const ui = SpreadsheetApp.getUi();
     ui.alert(
-      "Auditoría Movimientos_Bancos",
+      "AuditorÃ­a Movimientos_Bancos",
       `Filas con ID_SYNC duplicado/faltante: ${problemas.length}\nRevisa Registros (Logs) para el detalle por banco.`,
       ui.ButtonSet.OK
     );
@@ -190,7 +190,7 @@ function sincronizarCxCCxPEnCierreGeneral() {
 
   if (!srcSheet) {
     const disponibles = srcSs.getSheets().map(s => s.getName()).join(", ");
-    throw new Error(`No se encontró pestaña resumen de CxC/CxP en v6. Pestañas: ${disponibles}`);
+    throw new Error(`No se encontrÃ³ pestaÃ±a resumen de CxC/CxP en v6. PestaÃ±as: ${disponibles}`);
   }
 
   let syncSh = dstSs.getSheetByName("SYNC_CXC_CXP_RAW");
@@ -230,9 +230,9 @@ function sincronizarCostosProduccionEnCierreGeneral() {
   const dstSs = SpreadsheetApp.openById(CIERRE_BANCOS_IDS.CIERRE_GENERAL);
   const candidatos = [
     "CIERRE DE MES COSTOS DE PRODUCCION",
-    "Cierre de Mes Costos y Producción",
+    "Cierre de Mes Costos y ProducciÃ³n",
     "Cierre_Costos_Mensual",
-    "Costos y Producción"
+    "Costos y ProducciÃ³n"
   ];
 
   let srcSheet = null;
@@ -260,7 +260,7 @@ function sincronizarCostosProduccionEnCierreGeneral() {
 
   if (!srcSheet) {
     throw new Error(
-      "Snapshot de V66 aún no disparado o PRODUCCION_V66 vacío. " +
+      "Snapshot de V66 aÃºn no disparado o PRODUCCION_V66 vacÃ­o. " +
       listasRevisadas.join(" | ")
     );
   }
@@ -292,7 +292,7 @@ function sincronizarCostosProduccionEnCierreGeneral() {
   Logger.log(msg);
   try {
     const ui = SpreadsheetApp.getUi();
-    ui.alert("Sync Costos y Producción Completado", msg, ui.ButtonSet.OK);
+    ui.alert("Sync Costos y ProducciÃ³n Completado", msg, ui.ButtonSet.OK);
   } catch (e) {
     // Sin contexto UI
   }
@@ -365,8 +365,31 @@ function guardarSnapshotDesdeStaging_(periodo, origen, nombreHojaStaging, opts) 
   });
 }
 
-function runCierreMensualConSnapshot(periodo) {
+function runCierreMensualConSnapshot(periodo, opts) {
+  const options = opts || {};
   const per = periodo || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
   runAporteContinuo();
-  return guardarSnapshotDesdeStaging_(per, 'V66_COSTOS', AGROVECA_CONFIG.HOJAS_STAGING.COSTOS, { permitirVersion: false });
+
+  const snapshotOpts = {
+    permitirVersion: Boolean(options.permitirVersion),
+    motivo: options.motivo || ''
+  };
+
+  return conLockSeguro_(() => {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const resultados = {
+      periodo: per,
+      costos: guardarSnapshotDesdeStaging_(per, 'V66_COSTOS', AGROVECA_CONFIG.HOJAS_STAGING.COSTOS, snapshotOpts),
+      bancos: guardarSnapshotDesdeStaging_(per, 'BANCOS', AGROVECA_CONFIG.HOJAS_STAGING.BANCOS, snapshotOpts),
+      cxc_cxp: guardarSnapshotDesdeStaging_(per, 'CXC_CXP', AGROVECA_CONFIG.HOJAS_STAGING.CXC_CXP, snapshotOpts)
+    };
+    registrarLogSync_(
+      ss,
+      'CAPA_4_CIERRE',
+      'CIERRE_MENSUAL_COMPLETO',
+      `${per}|costos=${resultados.costos.status}|bancos=${resultados.bancos.status}|cxc=${resultados.cxc_cxp.status}`
+    );
+    return resultados;
+  });
 }
+
