@@ -491,7 +491,109 @@ function buildSantiCapabilitiesPromptBlock() {
     "- respaldos: " + backups
   ].join("\n");
 }
-if (req.method === "POST" && req.url === "/api/run") {
+
+function readEnvVar(name) {
+  if (process.env[name]) return String(process.env[name]).trim();
+  const envPath = path.join(ROOT, ".env");
+  if (!fs.existsSync(envPath)) return "";
+  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq === -1) continue;
+    if (trimmed.slice(0, eq).trim() === name) {
+      return trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+    }
+  }
+  return "";
+}
+
+function validateSafePsCommand(cmd) {
+  const c = String(cmd || "").trim();
+  if (!c) return { ok: false, reason: "Comando vacio." };
+  const blocked = [
+    /rm\s+-rf/i,
+    /Remove-Item\b.*-Recurse/i,
+    /Format-Volume/i,
+    /Clear-Disk/i,
+    /clasp(\.cmd)?\s+push\b.*--force/i,
+    /del\s+\/s/i,
+    /rmdir\s+\/s/i
+  ];
+  for (const rx of blocked) {
+    if (rx.test(c)) return { ok: false, reason: "Bloqueado por politica de seguridad: " + rx };
+  }
+  return { ok: true, command: c };
+}
+
+
+  if (req.method === "POST" && req.url === "/api/ps-exec") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    return req.on("end", async () => {
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      try {
+        const parsed = JSON.parse(body || "{}");
+        const approved = Boolean(parsed.approved);
+        const check = validateSafePsCommand(parsed.command || "");
+        if (!check.ok) {
+          res.statusCode = 400;
+          return res.end(JSON.stringify({ ok: false, error: check.reason }));
+        }
+        if (!approved) {
+          res.statusCode = 200;
+          return res.end(JSON.stringify({
+            ok: true,
+            mode: "PREVIEW_ONLY",
+            command: check.command,
+            message: "Requiere approved: true para ejecutarse en PowerShell."
+          }, null, 2));
+        }
+        const out = await runPS(check.command);
+        res.statusCode = 200;
+        return res.end(JSON.stringify({ ok: out.ok, mode: "EXECUTED", command: check.command, ...out }, null, 2));
+      } catch (e) {
+        res.statusCode = 500;
+        return res.end(JSON.stringify({ ok: false, error: e.message }));
+      }
+    });
+  }
+
+  if (req.method === "POST" && req.url === "/api/drive-bridge") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    return req.on("end", async () => {
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      try {
+        const parsed = JSON.parse(body || "{}");
+        const bridgeUrl = readEnvVar("AGRO_BRIDGE_URL");
+        const bridgeToken = readEnvVar("AGRO_BRIDGE_TOKEN");
+        if (!bridgeUrl || !bridgeToken) {
+          res.statusCode = 200;
+          return res.end(JSON.stringify({
+            ok: false,
+            configured: false,
+            error: "Faltan AGRO_BRIDGE_URL o AGRO_BRIDGE_TOKEN en .env"
+          }, null, 2));
+        }
+        const payload = { ...parsed, token: bridgeToken };
+        const resp = await fetch(bridgeUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const text = await resp.text();
+        res.statusCode = 200;
+        return res.end(JSON.stringify({ ok: resp.ok, status: resp.status, data: text }, null, 2));
+      } catch (e) {
+        res.statusCode = 500;
+        return res.end(JSON.stringify({ ok: false, error: e.message }));
+      }
+    });
+  }
+
+  if (req.method === "POST" && req.url === "/api/run") {
     const santiCapBlock = [
       buildSantiCapabilitiesPromptBlock(),
       buildSheetsAuditPromptBlock()
