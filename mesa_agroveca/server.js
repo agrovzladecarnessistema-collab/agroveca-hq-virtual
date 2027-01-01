@@ -310,6 +310,16 @@ function buildAgrovecaGeminiContext(rootDir) {
 
   const recentRuns = buildRecentRunsSummary(rootDir, 5);
 
+  let driveSnapshot = { mode: "MISSING", sheets: [] };
+  try {
+    const snapPath = path.join(rootDir, "data", "drive_live_snapshot.json");
+    if (fs.existsSync(snapPath)) {
+      driveSnapshot = JSON.parse(fs.readFileSync(snapPath, "utf8"));
+    }
+  } catch (err) {
+    driveSnapshot = { mode: "ERROR", error: err.message, sheets: [] };
+  }
+
   return [
     "ROL Y ESTILO DE AG-00 (SANTI · GERENCIA CENTRAL):",
     "- Actua como colaborador tecnico y operativo directo de Agroveca en espanol.",
@@ -326,6 +336,7 @@ function buildAgrovecaGeminiContext(rootDir) {
     "- Agentes AG-00..AG-04: " + JSON.stringify(AGROVECA_AGENTS_CATALOG),
     "- Espejos clasp (/api/clasp-mirrors): " + JSON.stringify(mirrorSummary),
     "- Ultimos eventos en mesa_agroveca/runs/: " + JSON.stringify(recentRuns),
+    "- Snapshot en vivo de Drive (data/drive_live_snapshot.json): " + JSON.stringify(driveSnapshot),
     "",
     "INSTRUCCION FINAL: Responde en espanol aplicando el estilo de AG-00, respetando el blindaje y escalando cualquier cambio sensible."
   ].join("\n");
