@@ -967,38 +967,85 @@
   });
 })();
 </script>
-<script id="agv-santi-console-btn-hook">
+<script id="agv-santi-console-clean">
 (function () {
-  if (window.__agvSantiConsoleBtnReady) return;
-  window.__agvSantiConsoleBtnReady = true;
+  if (window.__agvSantiConsoleCleanReady) return;
+  window.__agvSantiConsoleCleanReady = true;
 
-  function ensureConsoleButton() {
-    if (document.getElementById("santiBtnAbrirConsola")) return;
-    const btn = document.createElement("button");
-    btn.id = "santiBtnAbrirConsola";
-    btn.type = "button";
-    btn.textContent = "Consola Santi";
-    btn.style.cssText = "position:fixed;bottom:18px;right:360px;z-index:9999;padding:8px 12px;border-radius:8px;border:1px solid #e5a9b8;background:#7a1626;color:#fff;font-weight:600;cursor:pointer;";
-    btn.addEventListener("click", function () {
-      const hist = document.getElementById("agv-chat-history");
-      const modal = hist ? (hist.closest(".modal,[role='dialog'],[id*='chat'],[id*='consola']") || hist.parentElement) : null;
-      if (modal) {
-        modal.style.display = modal.style.display === "none" ? "flex" : (modal.style.display || "flex");
-        modal.classList.remove("hidden", "closed");
+  function findConsoleBox() {
+    const hist = document.getElementById("agv-chat-history");
+    if (!hist) return null;
+    let el = hist.parentElement;
+    while (el && el !== document.body) {
+      const style = getComputedStyle(el);
+      const isOverlay = (style.position === "fixed" || style.position === "absolute") &&
+        (el.offsetWidth > 320 || style.inset === "0px" || style.width === "100vw");
+      if (isOverlay || /chat|console|consola|drawer|modal|santi/i.test(el.id + " " + el.className)) {
+        return el;
       }
-      const panel = document.getElementById("santiPsExecPanel");
-      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      const input = document.getElementById("agv-chat-input") || document.getElementById("santiPsExecCmd");
-      if (input) input.focus();
-    });
-    document.body.appendChild(btn);
+      el = el.parentElement;
+    }
+    return hist.parentElement;
+  }
+
+  function toggleConsole(forceOpen) {
+    const box = findConsoleBox();
+    if (!box) return;
+    const hidden = getComputedStyle(box).display === "none" || box.classList.contains("hidden") || box.classList.contains("closed");
+    const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : hidden;
+    box.classList.remove("hidden", "closed");
+    box.style.display = shouldOpen ? "flex" : "none";
+    if (shouldOpen) {
+      const input = document.getElementById("agv-chat-input");
+      if (input) setTimeout(() => input.focus(), 50);
+    }
+  }
+
+  function mountCleanButton() {
+    const panel = document.getElementById("santiPsExecPanel");
+    const askBtn = document.getElementById("santiBtnAskLive");
+    if (panel) panel.style.display = "none";
+    if (askBtn) askBtn.style.display = "none";
+
+    let btn = document.getElementById("santiBtnAbrirConsola");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "santiBtnAbrirConsola";
+      btn.type = "button";
+      btn.textContent = "Consola Santi";
+      btn.style.cssText = "position:fixed;bottom:18px;right:360px;z-index:10000;padding:8px 12px;border-radius:8px;border:1px solid #e5a9b8;background:#7a1626;color:#fff;font-weight:600;cursor:pointer;";
+      document.body.appendChild(btn);
+    }
+    btn.onclick = function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleConsole();
+    };
+
+    const input = document.getElementById("agv-chat-input");
+    if (input && !input.dataset.agvCleanEnter) {
+      input.dataset.agvCleanEnter = "1";
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          const text = (input.value || "").trim();
+          if (!text) return;
+          if (location.protocol.startsWith("http") && typeof window.santiAskLive === "function") {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            input.value = "";
+            window.santiAskLive(text, { liveBridge: true }).catch(function () {});
+          }
+        }
+      }, true);
+    }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", ensureConsoleButton);
+    document.addEventListener("DOMContentLoaded", mountCleanButton);
   } else {
-    ensureConsoleButton();
+    mountCleanButton();
   }
+  setTimeout(mountCleanButton, 600);
 })();
 </script>
 </body>
