@@ -361,6 +361,20 @@ const server = http.createServer(async (req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     return res.end(fs.readFileSync(hqFile, "utf8"));
   }
+  const cleanUrl = decodeURIComponent((req.url || "/").split("?")[0]);
+  const allowedStatic = {
+    "/hqBridge.js": { file: "hqBridge.js", mime: "application/javascript; charset=utf-8" },
+    "/centralOperaciones.js": { file: "centralOperaciones.js", mime: "application/javascript; charset=utf-8" },
+    "/LOGO OFICIAL AGROVECA OSCURO.jpg": { file: "LOGO OFICIAL AGROVECA OSCURO.jpg", mime: "image/jpeg" }
+  };
+  if (req.method === "GET" && allowedStatic[cleanUrl]) {
+    const entry = allowedStatic[cleanUrl];
+    const target = path.resolve(ROOT, entry.file);
+    if (target.startsWith(path.resolve(ROOT) + path.sep) && fs.existsSync(target)) {
+      res.setHeader("Content-Type", entry.mime);
+      return res.end(fs.readFileSync(target));
+    }
+  }
 
   
 function loadSantiCapabilities() {
