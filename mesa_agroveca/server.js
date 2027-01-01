@@ -362,7 +362,7 @@ const server = http.createServer(async (req, res) => {
         } else if (action === "read_estado") {
           result = readSafeFile("data\\estado_conexion.json");
         } else if (action === "ask_gemini") {
-          result = await askGemini(prompt);
+          result = await askGemini(`${buildAgrovecaGeminiContext(ROOT)}\n\nConsulta:\n${prompt || ""}`);
         } else if (action === "propose_patch") {
           const target = String(parsed.target || "hqBridge.js");
           const reason = String(prompt || parsed.reason || "Propuesta planificada");
