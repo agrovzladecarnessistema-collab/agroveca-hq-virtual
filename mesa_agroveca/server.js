@@ -454,7 +454,28 @@ function buildSheetsAuditReport(rootDir) {
     return res.end(JSON.stringify(POLICIES, null, 2));
   }
 
-  function buildSantiCapabilitiesPromptBlock() {
+  function buildSheetsAuditPromptBlock() {
+  if (typeof buildSheetsAuditReport !== "function") return "";
+  const rep = buildSheetsAuditReport(ROOT);
+  if (!rep || !rep.ok) return "";
+  const snaps = Array.isArray(rep.snapshots)
+    ? rep.snapshots.map((s) => {
+        if (!s.exists) return s.file + " (no existe)";
+        if (s.parseError) return s.file + " (error JSON)";
+        const counts = s.nestedCounts && Object.keys(s.nestedCounts).length
+          ? Object.entries(s.nestedCounts).map(([k, v]) => k + "=" + v).join(",")
+          : "";
+        return s.file + " (" + s.sizeBytes + "B" + (counts ? ", " + counts : "") + ")";
+      }).join("; ")
+    : "";
+  return [
+    "SHEETS_AUDIT_CONTEXT (referencia interna; NO repitas blindajes ni tamanos salvo que lo pidan):",
+    "- Snapshots: " + snaps,
+    "- Blindajes: V66=READ_ONLY, v6=PROTECTED, Cierre=AUDIT_AND_ISOLATE"
+  ].join("\n");
+}
+
+function buildSantiCapabilitiesPromptBlock() {
   const res = typeof loadSantiCapabilities === "function" ? loadSantiCapabilities() : null;
   if (!res || !res.ok || !res.data) return "";
   const d = res.data;
@@ -471,7 +492,10 @@ function buildSheetsAuditReport(rootDir) {
   ].join("\n");
 }
 if (req.method === "POST" && req.url === "/api/run") {
-    const santiCapBlock = buildSantiCapabilitiesPromptBlock();
+    const santiCapBlock = [
+      buildSantiCapabilitiesPromptBlock(),
+      buildSheetsAuditPromptBlock()
+    ].filter(Boolean).join("\n\n");
     let body = "";
     req.on("data", (c) => (body += c));
     req.on("end", async () => {
