@@ -408,7 +408,24 @@ function loadSantiCapabilities() {
     return res.end(JSON.stringify(POLICIES, null, 2));
   }
 
-  if (req.method === "POST" && req.url === "/api/run") {
+  function buildSantiCapabilitiesPromptBlock() {
+  const res = typeof loadSantiCapabilities === "function" ? loadSantiCapabilities() : null;
+  if (!res || !res.ok || !res.data) return "";
+  const d = res.data;
+  const caps = d.capabilities || {};
+  const projects = Array.isArray(caps.clasp_projects) ? caps.clasp_projects.map((x) => x.name + " (" + x.path + ")") .join("; ") : "";
+  const sources = Array.isArray(caps.sheets_audit_sources) ? caps.sheets_audit_sources.join(", ") : "";
+  const backups = Array.isArray(caps.backup_roots) ? caps.backup_roots.join(", ") : "";
+  return [
+    "SANTI_CAPABILITIES_CONTEXT (uso interno; NO repitas rutas ni IDs salvo que lo pidan):",
+    "- clasp: " + (caps.clasp_workflow || "leer -> diff -> aprobar -> clasp.cmd push"),
+    "- proyectos: " + projects,
+    "- snapshots: " + sources,
+    "- respaldos: " + backups
+  ].join("\n");
+}
+if (req.method === "POST" && req.url === "/api/run") {
+    const santiCapBlock = buildSantiCapabilitiesPromptBlock();
     let body = "";
     req.on("data", (c) => (body += c));
     req.on("end", async () => {
