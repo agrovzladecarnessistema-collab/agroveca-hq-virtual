@@ -891,5 +891,81 @@
   });
 })();
 </script>
+<script id="agv-santi-livebridge-hook">
+(function () {
+  if (window.__agvSantiLiveBridgeReady) return;
+  window.__agvSantiLiveBridgeReady = true;
+
+  const BASE = (window.HQ_API_BASE || (location.protocol.startsWith("http") ? location.origin : "http://127.0.0.1:4177")).replace(/\/+$/, "");
+
+  function appendChatBubble(role, text, badge) {
+    const hist = document.getElementById("agv-chat-history");
+    if (!hist) return;
+    const row = document.createElement("div");
+    row.style.cssText = "margin:6px 0;padding:8px 10px;border-radius:6px;font-size:12px;white-space:pre-wrap;" +
+      (role === "user"
+        ? "background:rgba(122,22,38,0.28);border-left:3px solid #e5a9b8;"
+        : "background:rgba(20,24,34,0.75);border-left:3px solid #22c55e;");
+    const tag = badge ? "[" + badge + "] " : "";
+    row.textContent = tag + text;
+    hist.appendChild(row);
+    hist.scrollTop = hist.scrollHeight;
+  }
+
+  window.santiAskLive = async function (prompt, opts = {}) {
+    const q = String(prompt || "").trim();
+    if (!q) return null;
+    const liveBridge = opts.liveBridge !== false;
+    const outEl = document.getElementById("santiPsExecOut");
+    const statusEl = document.getElementById("santiPsExecStatus");
+
+    appendChatBubble("user", q, "AG-00");
+    if (statusEl) statusEl.textContent = liveBridge ? "Consultando Santi (liveBridge)..." : "Consultando Santi...";
+
+    try {
+      const res = await fetch(BASE + "/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ action: "ask_gemini", prompt: q, liveBridge })
+      });
+      const data = await res.json();
+      const badge = liveBridge ? "LIVE BRIDGE" : "CACHE/LOCAL";
+      const header = badge + (data.guard ? " | " + data.guard : "");
+      const body = data.stdout || data.stderr || JSON.stringify(data, null, 2);
+
+      appendChatBubble("assistant", header + "\n" + body, "SANTI");
+      if (outEl) outEl.textContent = header + "\n\n" + body;
+      if (statusEl) statusEl.textContent = res.ok && data.ok ? "Conectado · " + badge : "Error en /api/run";
+      return data;
+    } catch (err) {
+      const msg = "Sin conexión a " + BASE + "/api/run: " + (err && err.message ? err.message : String(err));
+      appendChatBubble("assistant", msg, "SIN CONEXIÓN");
+      if (statusEl) statusEl.textContent = "[SIN CONEXIÓN] 4177";
+      if (outEl) outEl.textContent = msg;
+      throw err;
+    }
+  };
+
+  window.addEventListener("DOMContentLoaded", function () {
+    const panel = document.getElementById("santiPsExecPanel");
+    if (panel && !document.getElementById("santiBtnAskLive")) {
+      const btn = document.createElement("button");
+      btn.id = "santiBtnAskLive";
+      btn.type = "button";
+      btn.textContent = "Preguntar a Santi (liveBridge)";
+      btn.style.cssText = "margin-left:8px;padding:6px 12px;background:#7a1626;color:#fff;border:1px solid #e5a9b8;border-radius:4px;cursor:pointer;";
+      btn.addEventListener("click", function () {
+        const ta = document.getElementById("santiPsExecCmd");
+        const prompt = (ta && ta.value.trim()) ||
+          "Resume en 3 viñetas: 1) saldos bancarios v6, 2) costos Chuleta Ahumado V66, 3) estado de CxC/CxP y bancos en Cierre de Mes General 2026";
+        window.santiAskLive(prompt, { liveBridge: true }).catch(function () {});
+      });
+      const execBtn = document.getElementById("santiBtnAprobarPsExec");
+      if (execBtn && execBtn.parentNode) execBtn.parentNode.appendChild(btn);
+      else panel.appendChild(btn);
+    }
+  });
+})();
+</script>
 </body>
 </html>
