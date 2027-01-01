@@ -403,6 +403,52 @@ function loadSantiCapabilities() {
   return { ok: true, mode: "READ_ONLY", activeDir: "_bridge_cierre", backupDir: "_respaldo_pruebas/pre_genesis_20270101", summary: { totalCompared: all.length, same: same.length, modified: modified.length, onlyInActive: onlyInActive.length, onlyInBackup: onlyInBackup.length }, onlyInActive, onlyInBackup, modified, same };
 }
   if (req.method === "GET" && req.url === "/api/clasp-diff") { res.statusCode = 200; res.setHeader("Content-Type", "application/json; charset=utf-8"); return res.end(JSON.stringify(buildClaspDiffReport(ROOT), null, 2)); }
+  function inspectJsonSnapshot(rootDir, relPath) {
+  const full = path.join(rootDir, relPath);
+  if (!fs.existsSync(full)) return { file: relPath, exists: false, error: "Archivo no encontrado" };
+  try {
+    const stat = fs.statSync(full);
+    const raw = fs.readFileSync(full, "utf8");
+    const parsed = JSON.parse(raw);
+    const isArray = Array.isArray(parsed);
+    const keys = isArray ? [] : Object.keys(parsed || {});
+    const counts = {};
+    for (const k of keys) {
+      const v = parsed[k];
+      if (Array.isArray(v)) counts[k] = v.length;
+      else if (v && typeof v === "object") counts[k] = Object.keys(v).length;
+    }
+    return {
+      file: relPath,
+      exists: true,
+      sizeBytes: stat.size,
+      modifiedAt: stat.mtime.toISOString(),
+      type: isArray ? "array" : "object",
+      arrayLength: isArray ? parsed.length : undefined,
+      topKeys: keys.slice(0, 25),
+      nestedCounts: counts
+    };
+  } catch (err) {
+    return { file: relPath, exists: true, parseError: String(err && err.message || err) };
+  }
+}
+
+function buildSheetsAuditReport(rootDir) {
+  const targets = ["data/drive_live_snapshot.json", "data/estado_cierre_dic_2026.json"];
+  const snapshots = targets.map((rel) => inspectJsonSnapshot(rootDir, rel));
+  return {
+    ok: true,
+    mode: "READ_ONLY",
+    auditedAt: new Date().toISOString(),
+    protectedWorkbooks: {
+      v66_chuleta_ahumado: "READ_ONLY",
+      conciliacion_v6: "PROTECTED",
+      cierre_general: "AUDIT_AND_ISOLATE"
+    },
+    snapshots
+  };
+}
+  if (req.method === "GET" && req.url === "/api/sheets-audit") { res.statusCode = 200; res.setHeader("Content-Type", "application/json; charset=utf-8"); return res.end(JSON.stringify(buildSheetsAuditReport(ROOT), null, 2)); }
   if (req.method === "GET" && req.url === "/api/capabilities") { res.statusCode = 200; res.setHeader("Content-Type", "application/json; charset=utf-8"); return res.end(JSON.stringify(loadSantiCapabilities(), null, 2)); }
   if (req.method === "GET" && req.url === "/api/policies") {
     return res.end(JSON.stringify(POLICIES, null, 2));
