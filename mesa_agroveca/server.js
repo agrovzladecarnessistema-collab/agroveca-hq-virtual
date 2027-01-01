@@ -353,6 +353,18 @@ const server = http.createServer(async (req, res) => {
     return res.end(fs.readFileSync(path.join(MESA, "index.html"), "utf8"));
   }
 
+  
+function loadSantiCapabilities() {
+  try {
+    const capPath = path.join(ROOT, "oficina_virtual", "prompts", "santi_ag00_capacidades.json");
+    if (!fs.existsSync(capPath)) return { ok: false, error: "manifiesto no encontrado" };
+    return { ok: true, data: JSON.parse(fs.readFileSync(capPath, "utf8")) };
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
+  }
+}
+
+  if (req.method === "GET" && req.url === "/api/capabilities") { res.statusCode = 200; res.setHeader("Content-Type", "application/json; charset=utf-8"); return res.end(JSON.stringify(loadSantiCapabilities(), null, 2)); }
   if (req.method === "GET" && req.url === "/api/policies") {
     return res.end(JSON.stringify(POLICIES, null, 2));
   }
