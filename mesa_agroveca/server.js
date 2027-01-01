@@ -1,3 +1,33 @@
+const ALLOWED_ORIGINS = new Set([
+  "http://127.0.0.1:4177",
+  "http://localhost:4177",
+  "https://agroveca-hq-virtual.netlify.app"
+]);
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  }
+}
+
+function isProtectedTarget(relPath, content = "") {
+  const norm = String(relPath || "").replace(/\\/g, "/").toLowerCase();
+  const forbiddenPrefixes = [".env", ".git/", "mesa_agroveca/runs/", "_respaldo_pruebas/"];
+  if (forbiddenPrefixes.some((p) => norm === p.slice(0, -1) || norm.startsWith(p))) {
+    return "Ruta restringida por política local.";
+  }
+  const v66 = (POLICIES?.protected_sheets?.V66?.id || "").toLowerCase();
+  const v6 = (POLICIES?.protected_sheets?.v6?.id || "").toLowerCase();
+  const hay = (norm + "\n" + String(content || "")).toLowerCase();
+  if ((v66 && hay.includes(v66)) || (v6 && hay.includes(v6))) {
+    return "Bloqueado: contiene ID protegido de V66 o v6.";
+  }
+  return null;
+}
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -122,6 +152,8 @@ async function askGemini(userPrompt) {
 }
 
 const server = http.createServer(async (req, res) => {
+  applyCors(req, res);
+  if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 
   if (req.method === "GET" && req.url === "/") {
@@ -138,7 +170,7 @@ const server = http.createServer(async (req, res) => {
     req.on("data", (c) => (body += c));
     req.on("end", async () => {
       try {
-        const { action, prompt = "" } = JSON.parse(body || "{}");
+        const parsed = JSON.parse(body || "{}"); const { action, prompt = "" } = parsed;
         if (!POLICIES.allowed_actions.includes(action)) {
           res.statusCode = 403;
           return res.end(JSON.stringify({ ok: false, error: `Acción no permitida: ${action}` }));
@@ -192,6 +224,51 @@ const server = http.createServer(async (req, res) => {
           result = readSafeFile("data\\estado_conexion.json");
         } else if (action === "ask_gemini") {
           result = await askGemini(prompt);
+        } else if (action === "propose_patch") {
+          const target = String(parsed.target || "hqBridge.js");
+          const reason = String(prompt || parsed.reason || "Propuesta planificada");
+          const guardErr = isProtectedTarget(target, reason);
+          if (guardErr) {
+            result = { ok: false, stdout: "", stderr: guardErr };
+          } else {
+            const full = path.resolve(ROOT, target);
+            const exists = fs.existsSync(full);
+            const preview = exists ? fs.readFileSync(full, "utf8").slice(0, 600) : "(archivo nuevo)";
+            result = {
+              ok: true,
+              stdout: JSON.stringify({ mode: "draft_only", target, exists, reason, preview_head: preview }, null, 2),
+              stderr: ""
+            };
+          }
+        } else if (action === "apply_patch") {
+          const target = String(parsed.target || "");
+          const content = typeof parsed.content === "string" ? parsed.content : null;
+          const confirm = parsed.confirm === true;
+          if (!confirm) {
+            result = { ok: false, stdout: "", stderr: "Confirmación explícita requerida (confirm: true)." };
+          } else if (!target || content === null) {
+            result = { ok: false, stdout: "", stderr: "Faltan target o content." };
+          } else {
+            const rootResolved = path.resolve(ROOT);
+            const full = path.resolve(rootResolved, target);
+            if (!full.startsWith(rootResolved + path.sep)) {
+              result = { ok: false, stdout: "", stderr: "Ruta fuera de C:\\agroveca-hq-virtual." };
+            } else {
+              const guardErr = isProtectedTarget(target, content);
+              if (guardErr) {
+                result = { ok: false, stdout: "", stderr: guardErr };
+              } else {
+                if (fs.existsSync(full)) {
+                  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+                  const snap = path.join(ROOT, "mesa_agroveca", "runs", `patch_${stamp}_${path.basename(target)}.bak`);
+                  fs.copyFileSync(full, snap);
+                }
+                fs.mkdirSync(path.dirname(full), { recursive: true });
+                fs.writeFileSync(full, content, "utf8");
+                result = { ok: true, stdout: `Parche aplicado en ${target} (respaldo en mesa_agroveca/runs/).`, stderr: "" };
+              }
+            }
+          }
         }
 
         const logFile = saveRun(action, { prompt, guard, result });

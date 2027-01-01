@@ -1,41 +1,47 @@
 {
-  "base_commit": "c0faf69",
-  "repo_root": "C:\\agroveca-hq-virtual",
-  "protected_sheets": {
-    "V66": {
-      "id": "1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA",
-      "mode": "READ_ONLY",
-      "allow_write": false,
-      "note": "Corazon de planta. Intocable."
-    },
-    "v6": {
-      "id": "1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0",
-      "mode": "PROTECTED",
-      "allow_write": false,
-      "protected_ranges": ["Movimientos_Bancos!A:M", "ID_SYNC", "Inversiones Gahuma"]
-    },
-    "cierre_general": {
-      "id": "1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk",
-      "script_id": "1naldA5oa-JTpVP0UVASA_btu9WEIU6xfmaMAUE0FDyJskHT3O1yyg3_W",
-      "mode": "AUDIT_AND_ISOLATE",
-      "allow_write": false
-    }
-  },
-  "allowed_actions": [
-    "status",
-    "parity_check",
-    "verify_ids",
-    "brief_cierre",
-    "read_bitacora",
-    "read_estado",
-    "ask_gemini"
-  ],
-  "blocked_patterns": [
-    "delete",
-    "remove-item",
-    "reset --hard",
-    "push --force",
-    "clearContent",
-    "deleteSheet"
-  ]
+    "base_commit":  "c0faf69",
+    "repo_root":  "C:\\agroveca-hq-virtual",
+    "protected_sheets":  {
+                             "V66":  {
+                                         "id":  "1lAkJm3r8dcx6GrtgY1UW_fDK4O0k91ocEWKfFxG8luA",
+                                         "mode":  "READ_ONLY",
+                                         "allow_write":  false,
+                                         "note":  "Corazon de planta. Intocable."
+                                     },
+                             "v6":  {
+                                        "id":  "1tjtZ4xSgml3WhkCZwnL5vomDMOna31svlTBtg3bvyN0",
+                                        "mode":  "PROTECTED",
+                                        "allow_write":  false,
+                                        "protected_ranges":  [
+                                                                 "Movimientos_Bancos!A:M",
+                                                                 "ID_SYNC",
+                                                                 "Inversiones Gahuma"
+                                                             ]
+                                    },
+                             "cierre_general":  {
+                                                    "id":  "1m0EJ8Jslj26TnB5Ot3Reh4apNFeXGZVLK1STv5KIzGk",
+                                                    "script_id":  "1naldA5oa-JTpVP0UVASA_btu9WEIU6xfmaMAUE0FDyJskHT3O1yyg3_W",
+                                                    "mode":  "AUDIT_AND_ISOLATE",
+                                                    "allow_write":  false
+                                                }
+                         },
+    "allowed_actions":  [
+                            "status",
+                            "parity_check",
+                            "verify_ids",
+                            "brief_cierre",
+                            "read_bitacora",
+                            "read_estado",
+                            "ask_gemini",
+                            "propose_patch",
+                            "apply_patch"
+                        ],
+    "blocked_patterns":  [
+                             "delete",
+                             "remove-item",
+                             "reset --hard",
+                             "push --force",
+                             "clearContent",
+                             "deleteSheet"
+                         ]
 }
