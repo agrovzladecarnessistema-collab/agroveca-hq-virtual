@@ -39,7 +39,7 @@
         body: JSON.stringify({ action, prompt })
       });
       const data = await r.json();
-      out.textContent = (data.ok ? "[OK] " : "[BLOQUEADO/ERROR] ") + (data.guard || data.error || "") + "\n\n" + (data.stdout || "") + (data.stderr ? "\n\nSTDERR:\n" + data.stderr : "");
+      const tag = !r.ok && r.status === 403 ? "[BLOQUEADO] " : (data.ok ? "[GUARD OK | RUN OK] " : "[GUARD OK | RUN ERR] "); out.textContent = tag + (data.guard || data.error || "") + "\n\n" + (data.stdout || "") + (data.stderr ? "\n\nSTDERR:\n" + data.stderr : "");
     }
   </script>
 </body>

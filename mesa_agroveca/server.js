@@ -159,7 +159,31 @@ const server = http.createServer(async (req, res) => {
         } else if (action === "verify_ids") {
           const v66 = POLICIES.protected_sheets.V66.id;
           const v6 = POLICIES.protected_sheets.v6.id;
-          result = await runPS(`Select-String -Path .\\scripts\\*, .\\data\\* -Pattern "${v66}|${v6}" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Line`);
+          const re = new RegExp(`${v66}|${v6}`);
+          const exts = new Set([".gs", ".js", ".json", ".md", ".ps1"]);
+          const hits = [];
+
+          function walk(dir) {
+            if (!fs.existsSync(dir) || hits.length >= 30) return;
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (hits.length >= 30) break;
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (entry.name === "runs" || entry.name === "_respaldo_pruebas" || entry.name === "node_modules") continue;
+                walk(full);
+              } else if (entry.isFile() && exts.has(path.extname(entry.name).toLowerCase())) {
+                const raw = fs.readFileSync(full, "utf8");
+                const lines = raw.split(/\r?\n/);
+                for (let i = 0; i < lines.length && hits.length < 30; i++) {
+                  if (re.test(lines[i])) hits.push(`${full}:${i + 1}: ${lines[i].trim()}`);
+                }
+              }
+            }
+          }
+
+          walk(path.join(ROOT, "scripts"));
+          walk(path.join(ROOT, "data"));
+          result = { ok: true, stdout: hits.join("\n") || "Sin coincidencias", stderr: "" };
         } else if (action === "brief_cierre") {
           result = { ok: true, stdout: buildBriefCierre(), stderr: "" };
         } else if (action === "read_bitacora") {
