@@ -369,7 +369,8 @@ const server = http.createServer(async (req, res) => {
   const allowedStatic = {
     "/hqBridge.js": { file: "hqBridge.js", mime: "application/javascript; charset=utf-8" },
     "/centralOperaciones.js": { file: "centralOperaciones.js", mime: "application/javascript; charset=utf-8" },
-    "/LOGO OFICIAL AGROVECA OSCURO.jpg": { file: "LOGO OFICIAL AGROVECA OSCURO.jpg", mime: "image/jpeg" }
+    "/LOGO OFICIAL AGROVECA OSCURO.jpg": { file: "LOGO_OFICIAL_AGROVECA_OSCURO.jpg", mime: "image/jpeg" },
+        "/LOGO_OFICIAL_AGROVECA_OSCURO.jpg": { file: "LOGO_OFICIAL_AGROVECA_OSCURO.jpg", mime: "image/jpeg" }
   };
   if (req.method === "GET" && allowedStatic[cleanUrl]) {
     const entry = allowedStatic[cleanUrl];
