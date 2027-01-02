@@ -1,0 +1,21 @@
+{
+  "brand": "Agroveca",
+  "palette": {
+    "vinotinto": "#6B0F1A",
+    "vinotintoDark": "#4A0A12",
+    "negro": "#111111",
+    "grisOscuro": "#242424",
+    "grisClaro": "#F2F2F2",
+    "blanco": "#FFFFFF",
+    "acentoDorado": "#C5A059"
+  },
+  "typography": {
+    "sheetHeader": { "align": "center", "weight": "bold", "family": "Arial" },
+    "uiChat": { "size": "16px", "family": "system-ui, sans-serif" }
+  },
+  "rules": [
+    "Mantener logo de Agroveca en encabezados corporativos.",
+    "No modificar pestañas históricas de Inversiones Gahuma (solo registro).",
+    "Prototipos siempre en _respaldo_pruebas/design_drafts antes de aplicar."
+  ]
+}
