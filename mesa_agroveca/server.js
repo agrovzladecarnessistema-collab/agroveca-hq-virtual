@@ -503,8 +503,16 @@ function buildSheetsAuditReport(rootDir) {
     let raw = "";
     req.on("data", (c) => { raw += c; });
     req.on("end", () => {
-      let code = raw;
-      try { const j = JSON.parse(raw); if (j && typeof j.code === "string") code = j.code; } catch (_) {}
+      let code = "";
+      try {
+        const j = JSON.parse(raw);
+        if (j && typeof j === "object") {
+          const candidate = (j.code !== undefined ? j.code : (j.script !== undefined ? j.script : (j.source !== undefined ? j.source : j.content)));
+          if (typeof candidate === "string") code = candidate;
+        }
+      } catch (_) {
+        code = raw;
+      }
       res.statusCode = 200;
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.end(JSON.stringify(santiAgentTools.checkDraftSafety(code)));
