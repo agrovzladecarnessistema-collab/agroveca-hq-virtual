@@ -343,6 +343,9 @@ function buildAgrovecaGeminiContext(rootDir) {
   ].join("\n");
 }
 
+const santiAgentTools = require("./santi_agent_tools");
+// === AGV_SANTI_DESIGN_TOOLS_V1 ===
+const santiDesignTools = require("./santi_design_tools");
 const server = http.createServer(async (req, res) => {
   applyCors(req, res);
   if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
@@ -474,6 +477,79 @@ function buildSheetsAuditReport(rootDir) {
 }
   if (req.method === "GET" && req.url === "/api/sheets-audit") { res.statusCode = 200; res.setHeader("Content-Type", "application/json; charset=utf-8"); return res.end(JSON.stringify(buildSheetsAuditReport(ROOT), null, 2)); }
   if (req.method === "GET" && req.url === "/api/capabilities") { res.statusCode = 200; res.setHeader("Content-Type", "application/json; charset=utf-8"); return res.end(JSON.stringify(loadSantiCapabilities(), null, 2)); }
+    if (req.method === "GET" && req.url === "/api/agent-tools/status") {
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify({
+      ok: true,
+      memory: santiAgentTools.loadMemory(),
+      orders: santiAgentTools.listOrders().slice(-10),
+      anomalies: santiAgentTools.detectAnomalies({ v66Rows: 0 }),
+      git: santiAgentTools.getGitShortStatus()
+    }));
+    return;
+  }
+    if (req.method === "GET" && req.url && req.url.startsWith("/api/agent-tools/slice")) {
+    const u = new URL(req.url, "http://127.0.0.1:4177");
+    const file = u.searchParams.get("file") || "scripts/Cierre_Bancos_Sync.gs";
+    const start = Number(u.searchParams.get("start") || 1);
+    const end = Number(u.searchParams.get("end") || start + 80);
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(santiAgentTools.readScriptSlice(file, start, end)));
+    return;
+  }
+  if (req.method === "POST" && req.url === "/api/agent-tools/preflight") {
+    let raw = "";
+    req.on("data", (c) => { raw += c; });
+    req.on("end", () => {
+      let code = raw;
+      try { const j = JSON.parse(raw); if (j && typeof j.code === "string") code = j.code; } catch (_) {}
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify(santiAgentTools.checkDraftSafety(code)));
+    });
+    return;
+  }
+  if (req.method === "POST" && req.url === "/api/agent-tools/order") {
+    let raw = "";
+    req.on("data", (c) => { raw += c; });
+    req.on("end", () => {
+      let body = {};
+      try { body = JSON.parse(raw || "{}"); } catch (_) {}
+      const ord = santiAgentTools.queueOrder(body.title, body.targetScope, body.summary);
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify({ ok: true, order: ord }));
+    });
+    return;
+  }
+    // === AGV_SANTI_DESIGN_TOOLS_V1 ===
+  if (req.method === "GET" && req.url === "/api/design/tokens") {
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(santiDesignTools.getDesignTokens()));
+    return;
+  }
+  if (req.method === "GET" && req.url === "/api/design/drafts") {
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify(santiDesignTools.listDesignDrafts()));
+    return;
+  }
+  if (req.method === "POST" && req.url === "/api/design/save") {
+    let raw = "";
+    req.on("data", (chunk) => { raw += chunk; });
+    req.on("end", () => {
+      let body = {};
+      try { body = JSON.parse(raw || "{}"); } catch (_) {}
+      const saved = santiDesignTools.saveDesignDraft(body.filename, body.content, body.kind);
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify(saved));
+    });
+    return;
+  }
   if (req.method === "GET" && req.url === "/api/policies") {
     return res.end(JSON.stringify(POLICIES, null, 2));
   }
@@ -584,6 +660,65 @@ function validateSafePsCommand(cmd) {
     });
   }
 
+    // === AGV_DRIVE_ASSETS_READONLY_V1 ===
+  if (req.method === "GET" && req.url && req.url.startsWith("/api/drive/assets")) {
+    const u = new URL(req.url, "http://127.0.0.1:4177");
+    const kind = (u.searchParams.get("kind") || "all").toLowerCase();
+    const q = (u.searchParams.get("q") || "").trim().toLowerCase();
+    const rootDir = path.resolve(__dirname, "..");
+    const policiesPath = path.join(__dirname, "policies.json");
+    const snapPath = path.join(rootDir, "data", "drive_live_snapshot.json");
+    let policies = {};
+    try { policies = JSON.parse(fs.readFileSync(policiesPath, "utf8")); } catch (_) {}
+    const policyById = new Map();
+    for (const v of Object.values(policies || {})) {
+      if (v && typeof v === "object") {
+        const pid = v.spreadsheetId || v.id;
+        if (pid) policyById.set(String(pid), v.mode || v.policy || "PROTECTED");
+      }
+    }
+    let rawItems = [];
+    let sourceName = "empty-snapshot";
+    let updatedAt = null;
+    if (fs.existsSync(snapPath)) {
+      try {
+        const snap = JSON.parse(fs.readFileSync(snapPath, "utf8"));
+        updatedAt = snap.updated_at || snap.updatedAt || null;
+        if (Array.isArray(snap.sheets)) { rawItems = snap.sheets; sourceName = "data/drive_live_snapshot.json#sheets"; }
+        else if (Array.isArray(snap.files)) { rawItems = snap.files; sourceName = "data/drive_live_snapshot.json#files"; }
+        else if (Array.isArray(snap.items)) { rawItems = snap.items; sourceName = "data/drive_live_snapshot.json#items"; }
+        else if (snap.sheets && typeof snap.sheets === "object") {
+          rawItems = Object.entries(snap.sheets).map(([k, v]) => Object.assign({ id: k, name: k }, v || {}));
+          sourceName = "data/drive_live_snapshot.json#sheetsMap";
+        }
+      } catch (_) {}
+    }
+    if (!rawItems.length && policies && typeof policies === "object") {
+      for (const [k, v] of Object.entries(policies)) {
+        if (v && typeof v === "object" && (v.spreadsheetId || v.id)) {
+          rawItems.push({ id: v.spreadsheetId || v.id, name: v.label || v.name || k, mimeType: "application/vnd.google-apps.spreadsheet", policy: v.mode || v.policy || "READ_ONLY" });
+        }
+      }
+      if (rawItems.length) sourceName = "policies-fallback";
+    }
+    const assets = rawItems.map((f) => {
+      const id = String(f.id || f.spreadsheetId || f.fileId || "");
+      const name = String(f.name || f.title || f.label || id || "sin_nombre");
+      const mimeType = String(f.mimeType || f.type || "application/vnd.google-apps.spreadsheet");
+      const lower = name.toLowerCase();
+      let category = "files";
+      if (/image\//.test(mimeType) && /logo|agroveca|marca|vinotinto/i.test(lower)) category = "logos";
+      else if (/plantilla|template|nomina|formato|base/i.test(lower)) category = "templates";
+      else if (/spreadsheet|sheets|conciliacion|cierre|v66|v6/i.test(mimeType + " " + lower)) category = "sheets";
+      const isGahumaArchive = /gahuma/i.test(lower);
+      const policy = f.policy || policyById.get(id) || (isGahumaArchive ? "ARCHIVE_ONLY" : "READ_ONLY");
+      return { id, name, mimeType, category, policy, archiveOnly: isGahumaArchive, modifiedTime: f.modifiedTime || f.updatedAt || updatedAt };
+    }).filter((it) => (kind === "all" || it.category === kind) && (!q || it.name.toLowerCase().includes(q)));
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify({ ok: true, readOnly: true, source: sourceName, updatedAt, count: assets.length, assets }));
+    return;
+  }
   if (req.method === "POST" && req.url === "/api/drive-bridge") {
     let body = "";
     req.on("data", (c) => (body += c));
@@ -742,6 +877,8 @@ async function obtenerContextoLiveAgroveca_(promptText, force = false) {
   return summary;
 }
 if (req.method === "POST" && req.url === "/api/run") {
+    const __agentCtxBlock = santiAgentTools.buildAgentContextBlock({ v66Rows: 0 });
+    req.__agvAgentContext = __agentCtxBlock;
     const santiCapBlock = [
       buildSantiCapabilitiesPromptBlock(),
       buildSheetsAuditPromptBlock()

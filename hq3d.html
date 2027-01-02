@@ -761,7 +761,7 @@
         btn.textContent = voiceEnabled ? "Voz Santi: ON" : "Voz Santi: OFF";
       };
       syncLabel();
-      btn.style.cssText = "position:fixed;bottom:18px;right:250px;z-index:9999;padding:8px 12px;border-radius:10px;border:1px solid rgba(244,63,94,.45);background:#140910;color:#ffe4e6;font-size:12px;font-weight:700;cursor:pointer;";
+      btn.style.cssText = "position:fixed;bottom:18px;right:250px;z-index: 2147483647;padding:8px 12px;border-radius:10px;border:1px solid rgba(244,63,94,.45);background:#140910;color:#ffe4e6;font-size:12px;font-weight:700;cursor:pointer;";
       btn.addEventListener("click", () => {
         voiceEnabled = !voiceEnabled;
         localStorage.setItem(STORAGE_KEY, String(voiceEnabled));
@@ -776,7 +776,7 @@
       micBtn.id = "agv-mic-toggle";
       micBtn.type = "button";
       setMicUi(micBtn, false);
-      micBtn.style.cssText = "position:fixed;bottom:18px;right:142px;z-index:9999;padding:8px 12px;border-radius:10px;border:1px solid rgba(244,63,94,.45);background:#140910;color:#ffe4e6;font-size:12px;font-weight:700;cursor:pointer;";
+      micBtn.style.cssText = "position:fixed;bottom:18px;right:142px;z-index: 2147483647;padding:8px 12px;border-radius:10px;border:1px solid rgba(244,63,94,.45);background:#140910;color:#ffe4e6;font-size:12px;font-weight:700;cursor:pointer;";
       micBtn.addEventListener("click", () => toggleMic(micBtn));
       document.body.appendChild(micBtn);
     }
@@ -1071,5 +1071,144 @@
     pointer-events: none !important;
   }
 </style>
+<!-- AGV_DESIGN_CANVAS_PANEL_V1 -->
+<style id="agv-design-canvas-style">
+  #agv-canvas-toggle {
+  position: fixed; right: 18px;  z-index: 2147483646; background: #6B0F1A; color: #FFFFFF; border: 1px solid #C5A059; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.45);     pointer-events: auto !important; z-index: 2147483647 !important;
+  top: auto !important;
+  bottom: max(18px, calc(100vh - 756px)) !important;
+}
+  #agv-canvas-drawer {
+  position: fixed; right: 18px;  width: 640px; max-width: calc(100vw - 36px); z-index: 2147483647; display: none; background: #111111; color: #FFFFFF; border: 1px solid #6B0F1A; border-radius: 12px; box-shadow: 0 18px 44px rgba(0,0,0,0.72); font-family: system-ui, -apple-system, sans-serif;     pointer-events: auto !important; z-index: 2147483647 !important;
+  top: auto !important;
+  bottom: 68px !important;
+}
+  #agv-canvas-drawer.open { display: block; }
+  #agv-canvas-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #6B0F1A; border-bottom: 1px solid #C5A059; border-radius: 11px 11px 0 0; font-weight: 700; }
+  #agv-canvas-toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: #1A1A1A; border-bottom: 1px solid #2D2D2D; align-items: center; }
+  #agv-canvas-toolbar button, #agv-canvas-toolbar select, #agv-canvas-toolbar input { background: #111111; color: #FFFFFF; border: 1px solid #444; border-radius: 6px; padding: 5px 8px; font-size: 12px; }
+  #agv-canvas-toolbar button.primary { background: #6B0F1A; border-color: #C5A059; font-weight: 600; cursor: pointer; }
+  #agv-canvas-body { padding: 10px 12px; display: grid; gap: 8px; }
+  #agv-design-board { width: 100%; height: 290px; background: #181818; border: 1px solid #333; border-radius: 8px; cursor: crosshair; display: block; }
+  #agv-canvas-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #D8D8D8; align-items: center; }
+  .agv-policy-pill { padding: 2px 7px; border-radius: 999px; font-size: 11px; background: #262626; border: 1px solid #C5A059; color: #F5E6C4; }
+</style>
+<button id="agv-canvas-toggle" type="button">Canvas Agroveca</button>
+<section id="agv-canvas-drawer" aria-label="Estudio de Diseno Agroveca">
+  <div id="agv-canvas-head">
+    <span>AGROVECA HQ · Canvas Operativo (Borrador)</span>
+    <button id="agv-canvas-close" type="button" style="background:transparent;color:#fff;border:0;font-size:16px;cursor:pointer;">x</button>
+  </div>
+  <div id="agv-canvas-toolbar">
+    <button id="agv-tool-draw" class="primary" type="button">Dibujar</button>
+    <button id="agv-tool-kpi" type="button">+ Bloque KPI</button>
+    <button id="agv-tool-clear" type="button">Limpiar</button>
+    <select id="agv-drive-asset-select" title="Activos Drive solo lectura"><option value="">Cargando Drive...</option></select>
+    <button id="agv-insert-asset" type="button">Insertar Ref</button>
+    <input id="agv-draft-name" type="text" value="canvas_agroveca_borrador.json" style="width:165px;" />
+    <button id="agv-save-draft" class="primary" type="button">Guardar Borrador</button>
+    <button id="agv-export-png" type="button">PNG</button>
+  </div>
+  <div id="agv-canvas-body">
+    <canvas id="agv-design-board" width="616" height="290"></canvas>
+    <div id="agv-canvas-meta">
+      <span id="agv-canvas-status">Listo · Modo borrador local</span>
+      <span id="agv-asset-policy" class="agv-policy-pill">READ_ONLY</span>
+    </div>
+  </div>
+</section>
+<script id="agv-design-canvas-script">
+window.addEventListener("DOMContentLoaded", function () {
+  var base = window.location.origin.indexOf("http") === 0 ? window.location.origin : "http://127.0.0.1:4177";
+  var drawer = document.getElementById("agv-canvas-drawer");
+  var toggle = document.getElementById("agv-canvas-toggle");
+  var closeBtn = document.getElementById("agv-canvas-close");
+  var canvas = document.getElementById("agv-design-board");
+  var statusEl = document.getElementById("agv-canvas-status");
+  var policyEl = document.getElementById("agv-asset-policy");
+  var selectEl = document.getElementById("agv-drive-asset-select");
+  if (!drawer || !toggle || !canvas) return;
+  var ctx = canvas.getContext("2d");
+  var tokens = { palette: { vinotinto: "#6B0F1A", negro: "#111111", blanco: "#FFFFFF", acentoDorado: "#C5A059" } };
+  var assets = [], mode = "draw", drawing = false, kpiCount = 0, elements = [];
+  function redraw() {
+    var vino = (tokens.palette && tokens.palette.vinotinto) || "#6B0F1A";
+    var gold = (tokens.palette && tokens.palette.acentoDorado) || "#C5A059";
+    ctx.fillStyle = "#181818"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = vino; ctx.fillRect(0, 0, canvas.width, 38);
+    ctx.strokeStyle = gold; ctx.lineWidth = 1.5; ctx.strokeRect(0.75, 0.75, canvas.width - 1.5, 36.5);
+    ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 13px Arial, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("AGROVECA · DISEÑO OPERATIVO Y CIERRE (BORRADOR)", canvas.width / 2, 24);
+    ctx.textAlign = "left";
+    for (var i = 0; i < elements.length; i++) {
+      var el = elements[i];
+      if (el.type === "stroke") {
+        ctx.strokeStyle = el.color || gold; ctx.lineWidth = 2.2; ctx.beginPath();
+        for (var j = 0; j < el.pts.length; j++) { if (j === 0) ctx.moveTo(el.pts[j].x, el.pts[j].y); else ctx.lineTo(el.pts[j].x, el.pts[j].y); }
+        ctx.stroke();
+      } else if (el.type === "kpi") {
+        ctx.fillStyle = "#111111"; ctx.fillRect(el.x, el.y, el.w, el.h);
+        ctx.strokeStyle = vino; ctx.lineWidth = 2; ctx.strokeRect(el.x, el.y, el.w, el.h);
+        ctx.fillStyle = gold; ctx.font = "bold 11px Arial, sans-serif"; ctx.fillText(el.label, el.x + 10, el.y + 18);
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "12px Arial, sans-serif"; ctx.fillText(el.value, el.x + 10, el.y + 38);
+      }
+    }
+  }
+  function hydrate() {
+    fetch(base + "/api/design/tokens").then(function (r) { return r.json(); }).then(function (tk) { if (tk && tk.ok && tk.tokens) tokens = tk.tokens; redraw(); }).catch(function () {});
+    fetch(base + "/api/drive/assets").then(function (r) { return r.json(); }).then(function (dr) {
+      if (dr && dr.ok && Array.isArray(dr.assets)) {
+        assets = dr.assets;
+        selectEl.innerHTML = assets.map(function (a, i) { return "<option value=\"" + i + "\">" + a.name + " (" + a.policy + ")</option>"; }).join("");
+        if (assets[0] && policyEl) policyEl.textContent = assets[0].policy || "READ_ONLY";
+      }
+    }).catch(function () {});
+  }
+  function toggleDrawer(ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    var open = drawer.style.display !== "block";
+    drawer.style.display = open ? "block" : "none";
+    drawer.classList.toggle("open", open);
+    if (open) hydrate();
+  }
+  toggle.onclick = toggleDrawer;
+  if (closeBtn) closeBtn.onclick = function () { drawer.style.display = "none"; drawer.classList.remove("open"); };
+  document.getElementById("agv-tool-draw").onclick = function () { mode = "draw"; statusEl.textContent = "Herramienta: trazo libre"; };
+  document.getElementById("agv-tool-kpi").onclick = function () {
+    kpiCount += 1; var col = (kpiCount - 1) % 3, row = Math.floor((kpiCount - 1) / 3);
+    elements.push({ type: "kpi", x: 18 + col * 196, y: 54 + row * 72, w: 184, h: 56, label: "KPI #" + kpiCount, value: "Banesco / BDV / Ext" });
+    redraw();
+  };
+  document.getElementById("agv-tool-clear").onclick = function () { elements.length = 0; kpiCount = 0; redraw(); };
+  selectEl.onchange = function () { var item = assets[Number(selectEl.value)]; if (item && policyEl) policyEl.textContent = item.policy || "READ_ONLY"; };
+  document.getElementById("agv-insert-asset").onclick = function () {
+    var item = assets[Number(selectEl.value)]; if (!item) return; kpiCount += 1;
+    elements.push({ type: "kpi", x: 18, y: 198, w: 580, h: 54, label: item.name + " [" + item.policy + "]", value: "ID: " + item.id + " (Solo lectura)" });
+    redraw();
+  };
+  function pos(e) { var r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height }; }
+  canvas.onmousedown = function (e) { if (mode !== "draw") return; drawing = true; elements.push({ type: "stroke", color: (tokens.palette && tokens.palette.acentoDorado) || "#C5A059", pts: [pos(e)] }); };
+  canvas.onmousemove = function (e) { if (!drawing) return; var cur = elements[elements.length - 1]; if (cur && cur.type === "stroke") { cur.pts.push(pos(e)); redraw(); } };
+  window.addEventListener("mouseup", function () { drawing = false; });
+  document.getElementById("agv-save-draft").onclick = function () {
+  var nameInput = document.getElementById("agv-draft-name");
+  var filename = (nameInput && nameInput.value) ? nameInput.value.trim() : "canvas_agroveca_borrador.json";
+  statusEl.textContent = "Guardando borrador...";
+  fetch(base + "/api/design/save", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filename: filename, kind: "canvas-layout", content: { brand: "Agroveca", elements: elements } })
+  }).then(function (r) { return r.json(); }).then(function (res) {
+    statusEl.textContent = (res && res.ok) ? ("Guardado: " + res.saved) : ("Error: " + (res && res.error || "save"));
+  }).catch(function (err) {
+    statusEl.textContent = "Error fetch: " + (err && err.message || err);
+  });
+};
+  document.getElementById("agv-export-png").onclick = function () {
+    var a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = "agroveca_canvas_borrador.png"; a.click();
+  };
+  redraw();
+});
+</script>
 </body>
 </html>
